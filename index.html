@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Ready Squad</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<meta name="description" content="Ready Squad: a family game night that builds your emergency plan together.">
+<meta name="description" content="Ready Squad: play through real emergencies as a family and build your plan as you go.">
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800;900&display=swap" rel="stylesheet">
 <style>
@@ -74,11 +74,19 @@ label{display:block;font-weight:600;color:var(--mute);margin-bottom:.3rem;font-s
 .big{font-size:clamp(3rem,7vw,6rem);font-weight:900;color:var(--yel);line-height:1}
 .muted{color:var(--mute)}
 .note{font-size:.8rem;color:var(--mute)}
-.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--yel);color:#0a0a0a;padding:.7rem 1.3rem;border-radius:99px;font-weight:800;opacity:0;transition:opacity .3s;pointer-events:none}
+.toast{position:fixed;left:50%;top:84px;z-index:5;white-space:nowrap;transform:translateX(-50%);background:var(--yel);color:#0a0a0a;padding:.7rem 1.3rem;border-radius:99px;font-weight:800;opacity:0;transition:opacity .3s;pointer-events:none}
 .toast.on{opacity:1}
 .pop{animation:pop .4s}
 @keyframes pop{0%{transform:scale(.9)}60%{transform:scale(1.05)}100%{transform:scale(1)}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.prog{display:flex;gap:4px;margin:.8rem 0 1.4rem}.prog i{flex:1;height:6px;border-radius:9px;background:var(--line)}.prog i.dec{background:#4a4a4a}.prog i.d{background:var(--yel)}.prog i.c{background:var(--ink)}
+.scene{margin-bottom:1rem}.stamp{display:inline-block;font-weight:800;color:#0a0a0a;background:var(--yel);padding:.25rem .8rem;border-radius:8px;font-size:.95rem}
+.say{font-size:clamp(1.25rem,2vw,1.7rem);line-height:1.35;margin:.8rem 0 0;max-width:46ch;color:var(--ink)}
+.decide{background:var(--panel);border-radius:22px;padding:clamp(1rem,2.5vw,1.8rem);border:2px solid var(--yel);margin-top:.6rem}
+.decide .tag{display:inline-block;font-size:.85rem;font-weight:800;color:var(--yel);margin-bottom:.6rem}
+.decide label,.dq{font-size:1.25rem;font-weight:700;color:var(--ink);margin:0 0 .8rem}
+.decide .who{margin-top:0}
+.item.story small{color:var(--mute)}
 </style>
 </head>
 <body>
@@ -93,46 +101,36 @@ label{display:block;font-weight:600;color:var(--mute);margin-bottom:.3rem;font-s
 {
 const COLORS=['#ffd400','#c8c8c8','#9e9e9e','#e6e6e6','#ffe14d','#b8b8b8','#ffeb80','#7a7a7a'];
 const BAG=[
- {id:'water',t:'Water',d:'1 gallon per person, per day, for 3+ days',p:15},
- {id:'food',t:'Non-perishable food',d:'3-day supply + manual can opener',p:10},
- {id:'light',t:'Flashlights + spare batteries',d:'One per person if you can',p:10},
- {id:'radio',t:'Battery or crank radio',d:'For alerts when power and cell are down',p:10},
- {id:'aid',t:'First aid kit',d:'Bandages, gauze, tape, pain relievers',p:10},
- {id:'meds',t:'Medications',d:'A week of prescriptions + copies of the list',p:15},
- {id:'chargers',t:'Phone chargers + power bank',d:'Keep the power bank charged',p:10},
- {id:'cash',t:'Cash in small bills',d:'Card readers and ATMs fail in outages',p:10},
- {id:'docs',t:'Copies of key documents',d:'IDs, insurance, deeds, in a waterproof bag',p:15},
- {id:'clothes',t:'Change of clothes + blankets',d:'Sturdy shoes for everyone',p:5},
- {id:'hygiene',t:'Hygiene + sanitation',d:'Wipes, garbage bags, toilet paper',p:5},
- {id:'whistle',t:'Whistle',d:'To signal for help',p:5},
- {id:'masks',t:'Dust masks',d:'For smoke or debris',p:5},
- {id:'pets',t:'Pet supplies',d:'Food, leash, carrier, vet records',p:5},
- {id:'kids',t:'Kid comfort kit',d:'Games, snack, a favorite small toy',p:5},
- {id:'tools',t:'Wrench or pliers',d:'To shut off utilities if told to',p:5}
+ {id:'water',t:'Water',d:'1 gallon per person, per day, for 3+ days'},
+ {id:'food',t:'Non-perishable food',d:'3-day supply + manual can opener'},
+ {id:'light',t:'Flashlights + spare batteries',d:'One per person if you can'},
+ {id:'radio',t:'Battery or crank radio',d:'For alerts when power and cell are down'},
+ {id:'aid',t:'First aid kit',d:'Bandages, gauze, tape, pain relievers'},
+ {id:'meds',t:'Medications',d:'A week of prescriptions + a written list'},
+ {id:'chargers',t:'Phone chargers + power bank',d:'Kept charged'},
+ {id:'cash',t:'Cash in small bills',d:'Card readers and ATMs fail in outages'},
+ {id:'docs',t:'Copies of key documents',d:'IDs, insurance, deeds, in a waterproof bag'},
+ {id:'clothes',t:'Change of clothes + blankets',d:'Sturdy shoes for everyone'},
+ {id:'tools',t:'Wrench or pliers',d:'To shut off utilities if told to'},
+ {id:'masks',t:'N95 or dust masks',d:'For smoke or debris'}
 ];
 const HOME=[
- {id:'smoke',t:'Smoke alarms tested',d:'Press the test button monthly'},
+ {id:'smoke',t:'Smoke alarms tested this month',d:'Inside bedrooms and on every level'},
  {id:'co',t:'Carbon monoxide alarm',d:'Near sleeping areas'},
- {id:'ext',t:'Fire extinguisher',d:'Everyone old enough knows where it is'},
- {id:'shutoff',t:'We know the utility shutoffs',d:'Water, gas, electric panel'},
- {id:'phones',t:'Kids know a parent\'s number by heart',d:'Not just saved in a phone'},
- {id:'alerts',t:'Local emergency alerts turned on',d:'On every phone in the house'},
- {id:'fund',t:'Started an emergency fund',d:'Even a small amount set aside counts'},
- {id:'drill',t:'Practiced our fire escape',d:'Two ways out of every room'}
+ {id:'ext',t:'Fire extinguisher, and we know where',d:'ABC-rated, in or near the kitchen'},
+ {id:'drill',t:'We\'ve practiced a fire escape',d:'Two ways out of every room'},
+ {id:'shutoff',t:'We know the utility shutoffs',d:'Water main, gas, electric panel'},
+ {id:'alerts',t:'Emergency alerts on, every phone',d:'Settings > Notifications'},
+ {id:'phones',t:'Everyone knows key numbers by heart',d:'Not just saved in a phone'},
+ {id:'freeze',t:'Credit frozen at all 3 bureaus',d:'Free, and blocks new accounts'},
+ {id:'fund',t:'We have an emergency fund started',d:'Even a small amount counts'}
 ];
-const ROLES=[
- {id:'bag',t:'Grabs the go-bag'},
- {id:'pets',t:'Gets the pets'},
- {id:'meds',t:'Grabs medications'},
- {id:'call',t:'Calls our far-away helper'},
- {id:'kids',t:'Helps the little ones'},
- {id:'check',t:'Checks on neighbors / relatives nearby'},
- {id:'docs',t:'Grabs the document folder'},
- {id:'radio',t:'Listens for official updates'}
-];
+const ROLES={bag:'Grabs the go-bag',pets:'Gets the pets',meds:'Grabs medications',docs:'Grabs the document folder',kids:'Helps anyone who needs help getting out',radio:'Runs the radio and official updates',call:'Calls the far-away helper',bank:'Handles the bank and accounts'};
+const FIELDS={home:'Home base address',m1:'Meeting spot outside home',m2:'Meeting spot outside the neighborhood',cn:'Far-away helper',word:'Family code word',ice:'Medical notes for responders'};
+
 // Missions for ages 15+. "tip" explains the answer. {N} = emergency number.
 const MISSIONS=[
- {id:'power',t:'Grid down',s:'A multi-day power outage',c:'#ffd400',qs:[
+ {id:'power',t:'Grid down',s:'A multi-day power outage',c:'#ffd23f',qs:[
   {q:'The power has been out for 5 hours. Your fridge thermometer reads 46°F. What do you do with the milk, leftovers and raw meat?',o:['Keep them, the fridge is still cool','Throw them out','Cook them all now and refreeze','Keep them if they smell fine'],a:1,tip:'Perishables above 40°F for more than 2 hours should be thrown out. Smell is not a reliable test. A closed fridge stays cold about 4 hours.'},
   {q:'A full freezer kept closed holds food safely frozen for about how long without power?',o:['6 hours','12 hours','48 hours','1 week'],a:2,tip:'About 48 hours full, about 24 hours half full. Grouping items together and keeping the door shut extends it.'},
   {q:'How far from the house should a portable generator run, at minimum?',o:['In the garage with the door open','5 feet from a window','10 feet from the back door','20 feet from windows, doors and vents'],a:3,tip:'CDC guidance is at least 20 feet away, with the exhaust pointed away from the house. Garages and porches still trap carbon monoxide.'},
@@ -141,7 +139,7 @@ const MISSIONS=[
   {q:'How much water should a family of four store for the recommended 3-day minimum?',o:['4 gallons','8 gallons','12 gallons','20 gallons'],a:2,tip:'1 gallon per person per day: 4 people × 3 days = 12 gallons. Many agencies now suggest 2 weeks when you can.'},
   {q:'You need to disinfect a gallon of clear water with regular unscented bleach (6%). How much, and how long do you wait?',o:['1 capful, drink right away','About 8 drops, wait 30 minutes','Half a cup, wait 5 minutes','2 drops, wait 1 minute'],a:1,tip:'About 8 drops (1/8 teaspoon) per gallon, stir, wait 30 minutes. It should smell faintly of chlorine. Use plain, unscented bleach only.'}
  ]},
- {id:'cyber',t:'Scams & hacks',s:'Fraud, phishing and protecting your money',c:'#e6e6e6',qs:[
+ {id:'cyber',t:'Scams & hacks',s:'Fraud, phishing and protecting your money',c:'#7cc7ff',qs:[
   {q:'Caller ID shows your bank\'s real number. The caller asks you to "verify" yourself by reading back the code they just texted you. What\'s happening?',o:['Normal bank security','Likely a scam: caller ID can be faked and that code logs them into your account','Fine as long as they knew your name','Only a problem if they ask for your PIN'],a:1,tip:'Hang up and call the number on the back of your card. A one-time code is for you to type in, never to read to anyone.'},
   {q:'What is the strongest protection against someone opening new credit cards or loans in your name?',o:['Credit monitoring','Changing all your passwords','A credit freeze at Equifax, Experian and TransUnion','Closing your old cards'],a:2,tip:'A freeze is free and blocks new accounts until you lift it. Monitoring only tells you after it happens. Teens can be frozen too, through a parent.'},
   {q:'Which kind of two-step login is hardest for phishers to beat?',o:['Codes by text message','Codes by email','Security questions','A passkey or hardware security key'],a:3,tip:'Passkeys only work on the real site, so a fake login page can\'t capture them. Text codes can be phished or stolen with a SIM swap.'},
@@ -150,7 +148,7 @@ const MISSIONS=[
   {q:'You clicked a phishing link and typed your email password. What first?',o:['Wait and see if anything happens','Delete the email','Change that password from a trusted device, change it anywhere you reused it, and sign out other sessions','Run a virus scan only'],a:2,tip:'Email is the master key to every reset link. Turn on two-step login, and check for forwarding rules the attacker may have added.'},
   {q:'A payment app transfer to a "seller" turns out to be a scam. Why is it so hard to get the money back?',o:['It isn\'t, apps always refund','Transfers you authorized usually aren\'t covered like card fraud','The bank keeps the money','You have to wait 90 days'],a:1,tip:'Use a credit card for purchases from strangers. Only send app payments to people you know in person.'}
  ]},
- {id:'fire',t:'Fire escape',s:'Home fires and getting out',c:'#ffd400',qs:[
+ {id:'fire',t:'Fire escape',s:'Home fires and getting out',c:'#ff6a1a',qs:[
   {q:'After a smoke alarm sounds, how long might you have to get out of a modern home?',o:['As little as 2 minutes','About 10 minutes','About 15 minutes','Half an hour'],a:0,tip:'Modern furniture burns fast. That\'s why you plan two ways out of every room and practice the drill.'},
   {q:'What causes most deaths in house fires?',o:['Burns','Smoke and toxic gases','Falling debris','Jumping from windows'],a:1,tip:'Smoke can knock you out in a few breaths. Stay low, where the air is cleaner, and get out.'},
   {q:'A pan of oil catches fire on the stove. What do you do?',o:['Throw water on it','Carry the pan outside','Slide a lid over it and turn off the heat','Fan it to cool it down'],a:2,tip:'Water makes burning oil explode outward. Smother it with a lid or baking sheet and leave it covered until it cools.'},
@@ -159,7 +157,7 @@ const MISSIONS=[
   {q:'Where should smoke alarms be installed?',o:['Only in the kitchen','One per floor, near the stairs','Inside every bedroom, outside each sleeping area, and on every level','Only in the hallway'],a:2,tip:'Interconnected alarms are best, so one going off sets them all off. Replace each alarm every 10 years.'},
   {q:'Why do fire safety researchers say to sleep with your bedroom door closed?',o:['It\'s quieter','A closed door can keep smoke, heat and fire out of the room for longer','It locks out intruders','It saves on heating'],a:1,tip:'Tests show a closed door can keep a bedroom hundreds of degrees cooler. "Close before you doze."'}
  ]},
- {id:'storm',t:'Severe weather',s:'Tornadoes, floods, hurricanes, heat',c:'#c8c8c8',qs:[
+ {id:'storm',t:'Severe weather',s:'Tornadoes, floods, hurricanes, heat',c:'#4fd1a5',qs:[
   {q:'What\'s the difference between a tornado watch and a tornado warning?',o:['They mean the same thing','A watch means conditions are right for one, a warning means one is sighted or on radar, so take shelter now','A warning is less serious','A watch means a tornado has touched down'],a:1,tip:'Watch = be ready. Warning = act now. Turn on emergency alerts on every phone.'},
   {q:'You\'re on the highway as a tornado approaches. Which is the WORST choice?',o:['Driving away at right angles to its path if the road is clear','Getting into a ditch lower than the road','Sheltering under a highway overpass','Staying buckled in with your head below the windows'],a:2,tip:'Overpasses funnel wind and debris, making it faster and deadlier. Going lower than the road is a last resort that beats it.'},
   {q:'How deep does moving floodwater need to be to float most cars?',o:['3 inches','About 12 inches','About 3 feet','About 4 feet'],a:1,tip:'About 1 foot floats most cars, 2 feet carries away SUVs and trucks, and 6 inches can knock a person down. Turn around, don\'t drown.'},
@@ -168,7 +166,7 @@ const MISSIONS=[
   {q:'An earthquake hits while you\'re in bed at night. What should you do?',o:['Run outside','Stand in a doorway','Stay in bed, face down, and cover your head and neck with a pillow','Go down the stairs'],a:2,tip:'Most injuries come from falling objects and broken glass you\'d walk through in the dark. The doorway idea is outdated.'},
   {q:'On a hot day someone is confused and has hot, red skin. They may have stopped sweating. What is it, and what do you do?',o:['Heat cramps: stretch it out','Heat exhaustion: rest a bit','Heat stroke: call {N} and cool them fast','Dehydration: give coffee'],a:2,tip:'Heat stroke is life-threatening. Cool them with cold water, ice packs on the neck, armpits and groin, and shade. Heavy sweating with cool, clammy skin is heat exhaustion.'}
  ]},
- {id:'danger',t:'Personal safety',s:'Active threats, weapons, being followed',c:'#9e9e9e',qs:[
+ {id:'danger',t:'Personal safety',s:'Active threats, weapons, being followed',c:'#ff8fb1',qs:[
   {q:'Federal guidance for an active attacker in a public place, in order of priority:',o:['Hide, call, wait','Run, hide, fight','Fight, run, hide','Freeze, call, run'],a:1,tip:'Get out if there\'s a safe path, and leave your belongings. If you can\'t, hide, lock or barricade, and silence your phone. Fight only as a last resort.'},
   {q:'Police arrive at an active attack scene. What should you do?',o:['Run toward them for help','Point out the attacker with your phone in hand','Keep your hands empty and visible, follow commands, and don\'t make sudden moves','Ask them to take you to your car'],a:2,tip:'Officers don\'t know yet who\'s who. Their first job is stopping the threat, not helping the wounded.'},
   {q:'What is the safest way to store a firearm at home?',o:['Loaded, in a nightstand','Unloaded, on a high shelf','Unloaded, locked, with ammunition locked separately','Hidden in a closet'],a:2,tip:'Kids and teens find hidden guns. Locked storage also prevents theft and lowers the risk of suicide in the home.'},
@@ -177,7 +175,7 @@ const MISSIONS=[
   {q:'A car seems to be following you as you drive. Best move?',o:['Drive home quickly','Pull over and confront them','Don\'t go home. Drive to a police station or a busy public place and call {N}','Speed up and lose them'],a:2,tip:'Make a few turns to confirm it. Never lead someone to where you live.'},
   {q:'When is the safest time to post vacation photos with your location?',o:['Live, as it happens','The night before you leave','After you\'re back home','Whenever, if your account is private'],a:2,tip:'Live posts tell people your home is empty. Private accounts still have followers you barely know.'}
  ]},
- {id:'medical',t:'Someone is hurt',s:'CPR, strokes, overdoses, first aid',c:'#b8b8b8',qs:[
+ {id:'medical',t:'Someone is hurt',s:'CPR, strokes, overdoses, first aid',c:'#c6a4ff',qs:[
   {q:'An adult collapses and isn\'t breathing normally. After calling {N}, how do you do hands-only CPR?',o:['Push 1 inch deep, once per second','Push at least 2 inches deep, 100–120 times a minute, in the center of the chest','Pat their back firmly','Give 2 breaths every 10 seconds only'],a:1,tip:'That\'s about the beat of "Stayin\' Alive." Let the chest come all the way back up between pushes. Use an AED as soon as one arrives.'},
   {q:'A relative\'s face droops on one side and their speech is slurred. Besides calling {N}, what\'s the most important detail to note?',o:['What they ate','The time the symptoms started','Their blood type','Their weight'],a:1,tip:'Stroke treatments only work within a limited window from when symptoms began. Remember BE FAST: Balance, Eyes, Face, Arms, Speech, Time.'},
   {q:'Someone has crushing chest pain spreading to the arm and jaw. What should you do?',o:['Drive them to the hospital yourself','Call {N}, and have them chew an aspirin if they aren\'t allergic','Have them lie down and sleep it off','Give them water and wait an hour'],a:1,tip:'Paramedics start treatment on the way, so don\'t drive. Women often have different symptoms: shortness of breath, nausea, back or jaw pain.'},
@@ -186,7 +184,7 @@ const MISSIONS=[
   {q:'Which burn needs the ER, not just home care?',o:['A small red burn from a curling iron','A sunburn','A burn bigger than 3 inches, or on the face, hands, feet, groin or a major joint','A burn that hurts a lot but is small'],a:2,tip:'Cool any burn under running water for 10–20 minutes. No ice or butter. Deep burns can look white or charred and may not hurt.'},
   {q:'A public place has an AED but nobody there is trained. Should you use it?',o:['No, only medics can','Yes. It gives spoken instructions and only shocks if needed','Only if the person is awake','Only after 20 minutes of CPR'],a:1,tip:'Turn it on and follow the voice. Every minute without CPR and defibrillation sharply lowers the chance of survival.'}
  ]}
- ,{id:'fireskill',k:'skill',t:'Fire craft',s:'Building and controlling a fire outdoors',c:'#ffe14d',qs:[
+ ,{id:'fireskill',k:'skill',t:'Fire craft',s:'Building and controlling a fire outdoors',c:'#ffa45c',qs:[
   {q:'Smothering a fire with dirt puts it out by removing which side of the fire triangle?',o:['Heat','Fuel','Oxygen','Smoke'],a:2,tip:'Fire needs heat, fuel and oxygen. Water mainly removes heat, and dirt or a lid cuts off oxygen.'},
   {q:'Which tinder catches a ferro rod spark most easily?',o:['Green leaves','A pine cone','Cotton balls rubbed with petroleum jelly','A thick dry stick'],a:2,tip:'Fluffy, fine, dry material catches sparks. Petroleum jelly cotton burns for minutes, even when damp. Birch bark is a good natural option.'},
   {q:'You lit the tinder and stacked big logs on it, but the fire keeps dying. Why?',o:['Logs need to be green','Not enough kindling in between, and it\'s packed too tight for air','Too much oxygen','The tinder was too dry'],a:1,tip:'Build up in stages: tinder, then pencil-thin kindling, then thumb-size sticks, then fuel. Leave gaps for air.'},
@@ -195,7 +193,7 @@ const MISSIONS=[
   {q:'Why should you never use gasoline to start a campfire?',o:['It smells bad','Its vapor can ignite in a fireball far beyond the fire pit','It burns too slowly','It\'s too expensive'],a:1,tip:'Gasoline vapor spreads and explodes. Use proper tinder or a commercial fire starter, and keep fuel cans far away.'},
   {q:'How do you know a campfire is truly out?',o:['There are no flames','It has stopped smoking','You\'ve drowned it, stirred the ashes, and everything is cool to the touch','You covered it with dirt'],a:2,tip:'Embers can smolder under dirt for hours and reignite. Drown, stir, feel. If it\'s too hot to touch, it\'s too hot to leave.'}
  ]},
- {id:'shelter',k:'skill',t:'Wilderness survival',s:'Shelter, water, navigation, signaling',c:'#ffeb80',qs:[
+ {id:'shelter',k:'skill',t:'Wilderness survival',s:'Shelter, water, navigation, signaling',c:'#b6e36b',qs:[
   {q:'You\'re stranded outdoors in cold, wet weather and nobody is hurt. What\'s your first priority?',o:['Finding food','Finding water','Shelter and staying warm and dry','Walking out'],a:2,tip:'The "rule of 3s": about 3 hours without shelter in harsh weather, 3 days without water, 3 weeks without food. Hypothermia is the fastest threat.'},
   {q:'Someone has been cold for hours. They suddenly stop shivering and seem confused. What does that mean?',o:['They\'ve warmed up','Hypothermia is getting worse and is now severe','They\'re just tired','It\'s a good sign'],a:1,tip:'Shivering stops when the body runs out of energy to make heat. Handle them gently, get them dry and insulated, and get help.'},
   {q:'In a survival shelter, where do you lose the most body heat?',o:['Through the roof','To the cold ground underneath you','Through your hands','Through the shelter\'s opening'],a:1,tip:'The ground pulls heat out of you by direct contact. Pile several inches of dry leaves or boughs underneath you before you worry about the roof.'},
@@ -205,60 +203,152 @@ const MISSIONS=[
   {q:'What is the universal distress signal for rescuers?',o:['Two of anything','Three of anything: three whistle blasts, three fires or three flashes','One long continuous signal','Waving one arm'],a:1,tip:'A whistle carries much farther than a voice and saves energy. A signal mirror can be seen by aircraft from miles away.'}
  ]}
 ];
+
 // Shuffle answer order once, the same way on every device, so the right answer isn't always B or C.
 MISSIONS.forEach((m,mi)=>m.qs.forEach((q,qi)=>{let h=2166136261;for(const ch of m.id+qi){h=Math.imul(h^ch.charCodeAt(0),16777619)}
  const rnd=()=>((h=Math.imul(h^(h>>>15),2246822507),h=Math.imul(h^(h>>>13),3266489909),(h^=h>>>16)>>>0)/4294967296);
  const idx=[0,1,2,3];for(let i=3;i>0;i--){const j=Math.floor(rnd()*(i+1));[idx[i],idx[j]]=[idx[j],idx[i]]}
  const o=idx.map(i=>q.o[i]);q.a=idx.indexOf(q.a);q.o=o}));
-const STEPS=[['squad','Squad'],['meet','Meet-up'],['bag','Go-bag'],['quiz','Missions'],['roles','Jobs'],['home','House check'],['plan','Our plan']];
-const blank=()=>({screen:'start',players:[],plan:{home:'',m1:'',m2:'',cn:'',cp:'',ice:'',notes:'',word:''},bag:{},home:{},roles:{},quiz:{m:null,i:0,pick:null,who:null,right:0},missions:{}});
-const N=()=>'911';
-const fill=s=>s.replace(/\{N\}/g,esc(N()));
-const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
-const addMonths=(ds,m)=>{const [y,mo,d]=ds.split('-').map(Number);const x=new Date(y,mo-1+m,d);return x.toLocaleDateString(undefined,{month:'long',day:'numeric',year:'numeric'})};
-const nice=ds=>{const [y,mo,d]=ds.split('-').map(Number);return new Date(y,mo-1,d).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})};
-const say=t=>{try{const u=new SpeechSynthesisUtterance(t.replace(/<[^>]+>/g,''));u.rate=.9;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){toast('Read-aloud isn\'t available on this screen')}};
+
+
+// Each emergency is a story: narration beats with a trivia question (q) or a family decision (d).
+const STORIES=[
+ {id:'power',t:'Grid down',hook:'A winter storm knocks out power across the county. Crews say it could be days.',beats:[
+  {t:'Day 1 · 6:10 PM',say:'The lights die in the middle of dinner. Phones drop to one bar. Before anything else: what does this house actually have?',d:{k:'bag',ids:['light','radio','water','food','chargers','cash'],p:'Go look. Tap only what you actually find in the next two minutes.'}},
+  {t:'Day 1 · 11:20 PM',say:'Someone opens the fridge for a late snack. The thermometer inside says 46°F.',q:0},
+  {t:'Day 2 · 8:00 AM',say:'The freezer is packed with meat you can\'t afford to lose.',q:1},
+  {t:'Day 2 · 10:30 AM',say:'A neighbor wheels out a generator and asks where he should put it.',q:2},
+  {t:'Day 2 · 2:00 PM',say:'Calls to family keep failing. Texts take minutes to go through. Everyone needs one person outside the area to check in with.',d:{k:'contact',p:'Who is your far-away helper? Pick someone in another city or state.'}},
+  {t:'Day 2 · 5:15 PM',say:'Ice is bringing down branches and lines all over town. You\'re driving back from the store.',q:4},
+  {t:'Day 2 · 7:00 PM',say:'The radio is the only thing still getting news. Somebody has to own it.',d:{k:'role',r:'radio',p:'Who runs the radio and keeps up with official updates?'}},
+  {t:'Day 3 · 7:30 AM',say:'Everyone wakes up with a headache, dizzy and nauseous. Nobody has a fever.',q:3},
+  {t:'Day 3 · 9:00 AM',say:'The water pressure is dropping. You do the math on what you have stored.',q:5},
+  {t:'Day 3 · 1:00 PM',say:'The city issues a boil-water notice, but the stove is electric and the power is still out.',q:6}
+ ]},
+ {id:'fire',t:'Fire at 2 AM',hook:'Every smoke alarm in the house goes off at once.',beats:[
+  {t:'2:13 AM',say:'You sit up in the dark. The alarm is screaming. How long do you really have?',q:0},
+  {t:'2:13 AM',say:'There\'s smoke in the hallway, thick and gray at the ceiling.',q:1},
+  {t:'2:14 AM',say:'Everyone is getting out by different doors and windows. You need one place outside to count heads.',d:{k:'text',f:'m1',p:'Where is your meeting spot right outside the house?',ph:'e.g. the mailbox, the neighbor\'s driveway'}},
+  {t:'2:14 AM',say:'Not everyone can move fast on their own.',d:{k:'role',r:'kids',p:'Who makes sure anyone who needs help gets out?'}},
+  {t:'2:14 AM',say:'And the pets are hiding.',d:{k:'role',r:'pets',p:'Who is responsible for the pets? (Skip if no pets.)'}},
+  {t:'Earlier that night · 7:40 PM',say:'Rewind. It started in the kitchen: a pan of oil left on high.',q:2},
+  {t:'7:41 PM',say:'Someone grabs the extinguisher from under the sink.',q:3},
+  {t:'7:42 PM',say:'The flames have reached the cabinets above the stove.',q:4},
+  {t:'Next morning',say:'The fire marshal walks through the house with you.',q:5},
+  {t:'Next morning',say:'One bedroom barely has smoke damage. The door was closed all night.',q:6},
+  {t:'The walk-through',say:'The marshal asks what this house has. Be honest, the plan only works if it\'s true.',d:{k:'home',ids:['smoke','co','ext','drill']}}
+ ]},
+ {id:'storm',t:'Storm season',hook:'The sirens start on a Thursday afternoon while the family is scattered across town.',beats:[
+  {t:'3:40 PM',say:'Every phone buzzes with the same alert.',q:0},
+  {t:'3:52 PM',say:'Roads are closing and half the family can\'t get home. You need a place everyone can reach instead.',d:{k:'text',f:'m2',p:'Where do you meet if you can\'t get home?',ph:'e.g. Grandma\'s house, the library on Main St'}},
+  {t:'4:05 PM',say:'One of you is on the highway when the funnel cloud shows up in the rearview mirror.',q:1},
+  {t:'5:30 PM',say:'Heavy rain on the way back. Water is moving across the road ahead.',q:2},
+  {t:'6:10 PM',say:'The rain eases up, but thunder is still rumbling to the west. The kids want to go back outside.',q:3},
+  {t:'Two months later',say:'A hurricane is heading for the coast where your cousins live. The evacuation order comes at noon.',q:4},
+  {t:'11:00 AM',say:'If that order were for your house, there\'s no time to think. Jobs get assigned now.',d:{k:'role',r:'docs',p:'Who grabs the document folder?'}},
+  {t:'11:00 AM',say:'',d:{k:'role',r:'meds',p:'Who grabs everyone\'s medications?'}},
+  {t:'11:00 AM',say:'',d:{k:'role',r:'bag',p:'Who grabs the go-bag?'}},
+  {t:'11:05 AM',say:'Check what would go in the car with you.',d:{k:'bag',ids:['docs','meds','aid','clothes','masks','tools']}},
+  {t:'Summer trip',say:'Visiting family out West, the bed starts shaking at 3 AM.',q:5},
+  {t:'Cleanup day',say:'It\'s 98°F, and a cousin hauling debris starts acting confused. Their skin is hot and red.',q:6},
+  {t:'After the storm',say:'Last check.',d:{k:'home',ids:['shutoff','alerts']}}
+ ]},
+ {id:'cyber',t:'The scam',hook:'It starts with a text that looks exactly like your bank.',beats:[
+  {t:'8:15 PM',say:'"FRAUD ALERT: Did you spend $842 at Electronics Hub? Reply NO." Seconds later your phone rings, and it\'s your bank\'s real number.',q:0},
+  {t:'8:30 PM',say:'Scammers can fake caller ID and clone voices. The one thing they can\'t fake is a word only your family knows.',d:{k:'text',f:'word',p:'Pick your family code word. Agree on it out loud, and don\'t post it anywhere.',ph:'something odd and memorable',secret:1}},
+  {t:'Two days later · 11:40 PM',say:'A cousin calls, sobbing. Arrested out of state, they need bail tonight, and the voice is unmistakable.',q:3},
+  {t:'11:45 PM',say:'They want it in gift cards from the pharmacy down the street.',q:4},
+  {t:'Next week',say:'A letter arrives about a credit card you never opened.',q:1},
+  {t:'Same week',say:'Somebody clicked a "package delivery" link and typed in the email password.',q:5},
+  {t:'Rebuilding',say:'Time to lock every account down.',q:2},
+  {t:'A month later',say:'A Marketplace seller with a great deal will only take a payment app transfer, up front.',q:6},
+  {t:'Wrap-up',say:'Someone has to own this stuff in your house.',d:{k:'role',r:'bank',p:'Who handles the bank and accounts if something looks wrong?'}},
+  {t:'Wrap-up',say:'Be honest.',d:{k:'home',ids:['freeze','fund','alerts']}}
+ ]},
+ {id:'medical',t:'Someone is hurt',hook:'The whole family is home for the holidays. Grandpa is in the living room.',beats:[
+  {t:'4:02 PM',say:'Grandpa drops his cup. One side of his face is drooping and his words come out slurred. You dial 911, and the first thing dispatch asks is the address.',d:{k:'text',f:'home',p:'What\'s your home base address? Say it out loud, then type it.',ph:'Street, city, state'}},
+  {t:'4:02 PM',say:'Dispatch asks one more thing about Grandpa.',q:1},
+  {t:'4:30 PM',say:'At the hospital, a man in the waiting room collapses and isn\'t breathing normally.',q:0},
+  {t:'4:31 PM',say:'A security guard runs over with an AED. Nobody around is trained.',q:6},
+  {t:'Christmas Eve',say:'Uncle Ray says his chest feels crushed, and the pain is moving into his arm and jaw.',q:2},
+  {t:'Christmas dinner',say:'A cousin starts choking on a piece of steak, but they\'re coughing hard.',q:4},
+  {t:'Cleanup',say:'Someone grabs a pan straight out of the oven with a bare hand.',q:5},
+  {t:'New Year\'s Eve',say:'At a party, you find a guest unresponsive and barely breathing, with tiny pupils. There\'s naloxone in the first aid kit.',q:3},
+  {t:'Afterward',say:'Paramedics move faster when they know what they\'re walking into.',d:{k:'text',f:'ice',p:'Anything responders should know about your family? Allergies, conditions, medications.',ph:'e.g. Dad: penicillin allergy. G: asthma, inhaler in backpack'}},
+  {t:'Afterward',say:'Check the kit.',d:{k:'bag',ids:['aid','meds']}}
+ ]},
+ {id:'danger',t:'Out in public',hook:'A Saturday at the mall, the kind of day nothing is supposed to go wrong.',beats:[
+  {t:'1:12 PM',say:'Loud bangs echo from the food court. People start running past you.',q:0},
+  {t:'1:20 PM',say:'You\'re hiding in a stockroom when officers come through the door.',q:1},
+  {t:'1:45 PM',say:'Outside, a bystander is bleeding heavily from the arm, and pressure isn\'t stopping it.',q:3},
+  {t:'2:30 PM',say:'Everyone is out, but phones are dying and the family is scattered across the parking lot.',d:{k:'home',ids:['phones']}},
+  {t:'3:15 PM',say:'Driving home, a car has taken the last four turns right behind you.',q:5},
+  {t:'3:40 PM',say:'The radio reports a chemical fire at a plant near your neighborhood. Shelter-in-place order.',q:4},
+  {t:'Next weekend',say:'Your teen is going to a friend\'s house. The friend\'s family owns guns.',q:2},
+  {t:'Next month',say:'Family vacation. Someone wants to post the beach photos right now.',q:6},
+  {t:'Wrap-up',say:'If anyone ever says "your mom sent me," or a call sounds off, there\'s one test.',d:{k:'text',f:'word',p:'Confirm your family code word (or pick one now).',ph:'something odd and memorable',secret:1}}
+ ]},
+ {id:'fireskill',k:'skill',t:'Fire craft',hook:'Rapid-fire trivia: building and controlling a fire outdoors.',beats:[0,1,2,3,4,5,6].map(i=>({t:'Round '+(i+1),say:'',q:i}))},
+ {id:'shelter',k:'skill',t:'Wilderness survival',hook:'Rapid-fire trivia: shelter, water, navigation, signaling.',beats:[0,1,2,3,4,5,6].map(i=>({t:'Round '+(i+1),say:'',q:i}))}
+];
+
+const blank=()=>({screen:'start',players:[],plan:{home:'',m1:'',m2:'',cn:'',cp:'',ice:'',notes:'',word:''},bag:{},home:{},roles:{},play:{s:null,b:0,pick:null,who:0,right:0,got:[],scored:null,added:[]},missions:{}});
 let S;
 const K='ready-squad-v1';
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=id=>document.getElementById(id);
 const app=$('app');
-const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),1800)};
+const N=()=>'911';
+const fill=s=>s.replace(/\{N\}/g,N());
+const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),2200)};
 const dot=p=>`<span class="dot" style="background:${p.c}">${esc(p.n.trim()[0]||'?').toUpperCase()}</span>`;
+const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+const addMonths=(ds,m)=>{const [y,mo,d]=ds.split('-').map(Number);return new Date(y,mo-1+m,d).toLocaleDateString(undefined,{month:'long',day:'numeric',year:'numeric'})};
+const nice=ds=>{const [y,mo,d]=ds.split('-').map(Number);return new Date(y,mo-1,d).toLocaleDateString(undefined,{month:'short',day:'numeric'})};
+const say=t=>{try{const u=new SpeechSynthesisUtterance(t);u.rate=.95;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){toast('Read-aloud isn\'t available on this screen')}};
+const story=()=>STORIES.find(x=>x.id===S.play.s);
+const mission=st=>MISSIONS.find(m=>m.id===st.id);
+const beat=()=>{const st=story();return st?st.beats[S.play.b]:null};
+const curQ=()=>{const st=story(),b=beat();return st&&b&&b.q!==undefined?mission(st).qs[b.q]:null};
+const pts=(i,n)=>{if(S.players[i])S.players[i].pts+=n};
+const lastPlayed=()=>Object.values(S.missions).map(r=>r.date).sort().pop()||today();
+
+// What a story fills in, for the hub cards and plan hints
+function fills(st){const out=new Set();for(const b of st.beats){const d=b.d;if(!d)continue;
+ if(d.k==='text')out.add(FIELDS[d.f]);if(d.k==='contact')out.add('Far-away helper');if(d.k==='role')out.add('Jobs');if(d.k==='bag')out.add('Go-bag');if(d.k==='home')out.add('House check')}return [...out]}
+const whereFilled=label=>STORIES.find(st=>fills(st).includes(label))?.t;
 
 function score(){
-  const pl=S.plan;let have=0,tot=0;
-  const add=(v,w)=>{tot+=w;if(v)have+=w};
-  add(S.players.length>0,5);add(pl.home,5);
-  add(pl.m1,10);add(pl.m2,10);add(pl.cn&&pl.cp,10);add(pl.word,5);
-  const bagMax=BAG.reduce((a,b)=>a+b.p,0),bagHave=BAG.reduce((a,b)=>a+(S.bag[b.id]?b.p:0),0);
-  tot+=25;have+=25*bagHave/bagMax;
-  tot+=20;have+=20*MISSIONS.filter(m=>S.missions[m.id]).length/MISSIONS.length;
-  tot+=10;have+=10*ROLES.filter(r=>S.roles[r.id]!==undefined&&S.roles[r.id]!=='').length/ROLES.length;
-  tot+=15;have+=15*HOME.filter(h=>S.home[h.id]).length/HOME.length;
-  return Math.round(100*have/tot);
+ const pl=S.plan;let have=0,tot=0;const add=(v,w)=>{tot+=w;if(v)have+=w};
+ add(S.players.length,5);add(pl.home,8);add(pl.m1,8);add(pl.m2,8);add(pl.cn&&pl.cp,8);add(pl.word,8);add(pl.ice,3);
+ tot+=15;have+=15*BAG.filter(b=>S.bag[b.id]).length/BAG.length;
+ tot+=12;have+=12*HOME.filter(h=>S.home[h.id]).length/HOME.length;
+ const R=Object.keys(ROLES);tot+=10;have+=10*R.filter(r=>S.roles[r]!==undefined&&S.roles[r]!=='').length/R.length;
+ const core=STORIES.filter(s=>!s.k);tot+=15;have+=15*core.filter(s=>S.missions[s.id]).length/core.length;
+ return Math.round(100*have/tot);
 }
 
 function chrome(){
-  const on=S.screen!=='start';
-  $('bar').hidden=!on;
-  if(!on)return;
-  $('steps').innerHTML=STEPS.map(([k,t])=>`<button data-go="${k}" class="${S.screen===k?'on':''}">${t}</button>`).join('');
-  const p=score();$('pct').textContent=p+'%';$('fill').style.width=p+'%';
+ const on=S.screen!=='start';$('bar').hidden=!on;if(!on)return;
+ const nav=[['hub','Emergencies'],['roster','Family'],['plan','Our plan']];
+ $('steps').innerHTML=nav.map(([k,t])=>`<button data-go="${k}" class="${S.screen===k||(k==='hub'&&['play','recap'].includes(S.screen))?'on':''}">${t}</button>`).join('');
+ const p=score();$('pct').textContent=p+'%';$('fill').style.width=p+'%';
 }
-function nav(prev,next,label){
-  return `<div class="row" style="margin-top:2rem;justify-content:space-between">${prev?`<button class="btn ghost" data-go="${prev}">← Back</button>`:'<span></span>'}${next?`<button class="btn" data-go="${next}">${label||'Next round →'}</button>`:''}</div>`;
+function board(){
+ if(!S.players.length)return '';
+ const s=[...S.players].sort((a,b)=>b.pts-a.pts);
+ return `<div class="board">${s.map((p,k)=>`<span class="chip">${dot(p)}${esc(p.n)} <span class="pts">${p.pts}</span>${k===0&&p.pts>0?' 👑':''}</span>`).join('')}</div>`;
 }
 
 const V={
 start(){return `<div class="wrap hero">
  <div>
   <h1>Ready Squad</h1>
-  <p class="lead" style="margin:1rem 0 1.6rem">A game night where your family builds its emergency plan together. Play the rounds, take on missions like power outages, scams and fire escapes, learn real survival skills, and finish with one plan everybody knows. Built for teens and adults.</p>
-  <div class="row"><button class="btn org" data-go="squad" id="startBtn">${S.players.length?'Keep playing':'Start the game'}</button>${S.players.length?'<button class="btn ghost" data-act="reset">New family</button>':''}</div>
+  <p class="lead" style="margin:1rem 0 1.6rem">Play through real emergencies together: a blackout, a 2 AM fire, a scam call, a storm. Answer under pressure, make the calls as a family, and walk away with a plan everyone actually knows.</p>
+  <div class="row"><button class="btn" data-go="${S.players.length?'hub':'roster'}" id="startBtn">${S.players.length?'Keep playing':'Start'}</button>${S.players.length?'<button class="btn ghost" data-act="reset">New family</button>':''}</div>
   <p style="margin-top:1rem"><a href="#phone" style="color:var(--yel);font-weight:700">Joining on a phone? Tap here</a></p>
-  <p class="note" style="margin-top:1rem">Made for US families. Works with a mouse, touch, or a keyboard/TV remote (arrows + Enter). About 20–30 minutes.</p>
+  <p class="note" style="margin-top:1rem">For teens and adults. Each emergency takes about 10 minutes. Works with touch, a mouse, or a keyboard/TV remote.</p>
  </div>
  <svg viewBox="0 0 520 400" role="img" aria-label="A family walking from their house along a path to a flag marking their meeting spot">
   <rect x="0" y="300" width="520" height="100" rx="20" fill="#1a1a1a"/>
@@ -270,115 +360,104 @@ start(){return `<div class="wrap hero">
   <rect x="180" y="128" width="20" height="40" fill="#f5f5f2"/>
   <line x1="440" y1="320" x2="440" y2="200" stroke="#f5f5f2" stroke-width="6"/>
   <path d="M443 202 L500 222 L443 244 Z" fill="#ffd400"/>
-  <text x="440" y="350" text-anchor="middle" fill="#a3a3a3" font-family="Rubik" font-size="16" font-weight="700">meeting spot</text>
-  <g transform="translate(262 262)"><circle cx="0" cy="0" r="13" fill="#ffd400"/><rect x="-14" y="16" width="28" height="44" rx="12" fill="#ffd400"/><rect x="10" y="22" width="18" height="24" rx="5" fill="#ffd400"/></g>
-  <g transform="translate(310 270)"><circle cx="0" cy="0" r="12" fill="#c8c8c8"/><rect x="-13" y="15" width="26" height="40" rx="11" fill="#c8c8c8"/></g>
-  <g transform="translate(350 290)"><circle cx="0" cy="0" r="9" fill="#9e9e9e"/><rect x="-10" y="11" width="20" height="28" rx="9" fill="#9e9e9e"/></g>
-  <g transform="translate(380 306)"><ellipse cx="0" cy="8" rx="14" ry="8" fill="#ffe14d"/><circle cx="14" cy="0" r="6" fill="#ffe14d"/></g>
+  <g transform="translate(262 262)"><circle r="13" fill="#ffd400"/><rect x="-14" y="16" width="28" height="44" rx="12" fill="#ffd400"/><rect x="10" y="22" width="18" height="24" rx="5" fill="#ffe14d"/></g>
+  <g transform="translate(310 270)"><circle r="12" fill="#c8c8c8"/><rect x="-13" y="15" width="26" height="40" rx="11" fill="#c8c8c8"/></g>
+  <g transform="translate(350 290)"><circle r="9" fill="#9e9e9e"/><rect x="-10" y="11" width="20" height="28" rx="9" fill="#9e9e9e"/></g>
   <circle cx="420" cy="80" r="34" fill="#ffd400" opacity=".9"/>
  </svg>
 </div>`},
 
-squad(){return `<div class="wrap">
- <h2>Round 1: Who's on the squad?</h2>
- <p class="lead">Add everyone in the family, kids too, even people who live somewhere else. Every player earns points.</p>
- <form id="addP" class="row" style="margin:1.4rem 0;max-width:640px"><div style="flex:1"><label for="pname">Name</label><input id="pname" autocomplete="off" placeholder="e.g. Grandma, Jayden, Mom"></div><button class="btn" style="align-self:end">Add</button></form>
- <div class="card" style="max-width:900px;margin-bottom:1.2rem"><h3>Home base</h3><p class="muted">The main address where the family lives. Kids: can you say it out loud?</p><label for="homeAddr">Home base address</label><input id="homeAddr" data-f="home" autocomplete="street-address" value="${esc(S.plan.home)}" placeholder="Street, city, state"></div>
- <div style="display:grid;gap:.7rem;max-width:900px">${S.players.map((p,i)=>`<div class="role pop" style="grid-template-columns:auto minmax(0,1fr) auto"><span class="row" style="gap:.6rem">${dot(p)}<b>${esc(p.n)}</b></span><div class="row"><select id="loc_${i}" data-loc="${i}" aria-label="Where ${esc(p.n)} lives" style="flex:1 1 12rem"><option value="home" ${!p.away?'selected':''}>Lives at home base</option><option value="away" ${p.away?'selected':''}>Lives somewhere else</option></select>${p.away?`<input id="addr_${i}" data-addr="${i}" value="${esc(p.addr)}" placeholder="Their address" aria-label="${esc(p.n)}'s address" style="flex:2 1 14rem">`:''}</div><button class="x" data-act="delP" data-i="${i}" aria-label="Remove ${esc(p.n)}">×</button></div>`).join('')||'<p class="muted">No one yet.</p>'}</div>
+roster(){return `<div class="wrap" style="max-width:960px">
+ <h2>Who's playing?</h2>
+ <p class="lead">Add everyone in the family, including people who live somewhere else. That's all the setup there is. Everything else happens in the game.</p>
+ <form id="addP" class="row" style="margin:1.4rem 0"><div style="flex:1"><label for="pname">Name</label><input id="pname" autocomplete="off" placeholder="e.g. Kens, G, Grandma"></div><button class="btn" style="align-self:end">Add</button></form>
+ <div style="display:grid;gap:.7rem">${S.players.map((p,i)=>`<div class="role pop" style="grid-template-columns:auto minmax(0,1fr) auto"><span class="row" style="gap:.6rem">${dot(p)}<b>${esc(p.n)}</b></span><div class="row"><select id="loc_${i}" data-loc="${i}" aria-label="Where ${esc(p.n)} lives" style="flex:1 1 12rem"><option value="home" ${!p.away?'selected':''}>Lives at home base</option><option value="away" ${p.away?'selected':''}>Lives somewhere else</option></select>${p.away?`<input id="addr_${i}" data-addr="${i}" value="${esc(p.addr)}" placeholder="Their address" aria-label="${esc(p.n)}'s address" style="flex:2 1 14rem">`:''}</div><button class="x" data-act="delP" data-i="${i}" aria-label="Remove ${esc(p.n)}">×</button></div>`).join('')||'<p class="muted">No one yet.</p>'}</div>
  ${joinCard()}
- ${nav('start',S.players.length?'meet':null)}
+ <div class="row" style="margin-top:2rem;justify-content:flex-end">${S.players.length?`<button class="btn" data-go="hub" id="toHub">Pick an emergency →</button>`:''}</div>
 </div>`},
 
-meet(){const p=S.plan;return `<div class="wrap">
- <h2>Round 2: Where do we meet?</h2>
- <p class="lead">If we get split up, where does everyone go? Talk it out together, then type it in.</p>
- <div class="grid" style="margin-top:1.4rem">
-  <div class="card"><h3>Spot near our home</h3><p class="muted">Where we run to if there's a fire. Close by, like a tree or mailbox.</p><input id="m1" data-f="m1" value="${esc(p.m1)}" placeholder="e.g. the big tree across the street"></div>
-  <div class="card"><h3>Spot farther away</h3><p class="muted">If we can't get home. A library, place of worship, or family's house.</p><input id="m2" data-f="m2" value="${esc(p.m2)}" placeholder="e.g. Auntie's house"></div>
-  <div class="card"><h3>Far-away helper</h3><p class="muted">Someone in another town everyone calls or texts to say "I'm OK." Far-away calls often work when nearby ones don't.</p><label for="cn">Name</label><input id="cn" data-f="cn" value="${esc(p.cn)}" style="margin-bottom:.6rem"><label for="cp">Phone</label><input id="cp" data-f="cp" value="${esc(p.cp)}" inputmode="tel"></div>
-  <div class="card"><h3>Family code word</h3><p class="muted">A secret word only we know. If someone says "your mom sent me" or a call sounds like family asking for money, they must know the word.</p><input id="word" data-f="word" type="text" autocomplete="off" value="${esc(p.word)}" placeholder="something silly, like purple pancake"><p class="note">Pick something easy to remember and never posted online. It stays off the copied plan.</p></div>
- </div>
- <p class="note" style="margin-top:1rem">Bonus: tap your name when you can say the far-away helper's number AND the code word from memory. +10 points!</p>
- <div class="who" id="memo">${S.players.map((pl,i)=>`<button data-act="bonus" data-i="${i}">${dot(pl)}${esc(pl.n)} knows it</button>`).join('')}</div>
- ${nav('squad','bag')}
-</div>`},
-
-bag(){const n=BAG.filter(b=>S.bag[b.id]).length;return `<div class="wrap">
- <h2>Round 3: Go-bag dash</h2>
- <p class="lead">Treasure hunt! Run and find these things around the house. Tap each one you find. ${n}/${BAG.length} found.</p>
- <div class="grid" style="margin-top:1.4rem">${BAG.map(b=>`<button class="item ${S.bag[b.id]?'on':''}" data-act="bag" data-id="${b.id}"><span class="ck">${S.bag[b.id]?'✓':''}</span><span><b>${b.t}</b><small>${b.d}</small></span></button>`).join('')}</div>
- ${nav('meet','quiz')}
-</div>`},
-
-quiz(){const z=S.quiz,M=MISSIONS.find(m=>m.id===z.m);
- if(!M)return `<div class="wrap">
- <h2>Round 4: Missions</h2>
- <p class="lead">Pick a mission and play it together. Come back every few months to play a new one and practice again.</p>
- ${['','skill'].map(kind=>`<h3 style="margin-top:1.6rem">${kind?'Survival skills trivia':'Emergency missions'}</h3><p class="muted">${kind?'Learn real outdoor skills: fire, shelter, water, finding help.':'What would we do if this happened to us?'}</p>
- <div class="grid" style="margin-top:.8rem">${MISSIONS.filter(m=>(m.k||'')===kind).map(m=>{const r=S.missions[m.id];return `<button class="item" data-act="mission" data-id="${m.id}" style="border-color:${m.c};flex-direction:column;align-items:flex-start;min-height:150px"><span class="dot" style="background:${m.c};width:2.4rem;height:2.4rem">${r?'✓':'★'}</span><span><b style="font-size:1.2rem">${m.t}</b><small>${m.s}</small><small style="color:${m.c};margin-top:.3rem">${r?`Played ${nice(r.date)} · ${r.score}/${m.qs.length}`:'Not played yet'}</small></span></button>`}).join('')}</div>`).join('')}
+hub(){
+ const core=STORIES.filter(s=>!s.k),skill=STORIES.filter(s=>s.k),next=core.find(s=>!S.missions[s.id]);
+ const card=st=>{const r=S.missions[st.id],m=mission(st),f=st.k?[]:fills(st);
+  return `<button class="item story" data-act="begin" data-id="${st.id}" style="flex-direction:column;align-items:flex-start;min-height:180px;${next===st?'border-color:var(--yel)':''}">
+  <span class="row" style="justify-content:space-between;width:100%"><b style="font-size:1.35rem">${esc(st.t)}</b><small style="color:${r?'var(--mute)':'var(--yel)'};font-weight:700">${r?`Played ${nice(r.date)} · ${r.score}/${m.qs.length}`:next===st?'Play next':'New'}</small></span>
+  <span style="color:var(--ink);opacity:.85">${esc(st.hook)}</span>
+  ${f.length?`<small style="margin-top:auto">Adds to your plan: ${f.join(' · ')}</small>`:''}</button>`};
+ return `<div class="wrap">
+ <div class="row" style="justify-content:space-between;align-items:flex-end"><div><h2>Pick tonight's emergency</h2><p class="lead">Each one plays out as a story. Your answers and decisions fill in the family plan as you go.</p></div></div>
+ <div class="grid" style="margin-top:1.2rem;grid-template-columns:repeat(auto-fill,minmax(min(100%,20rem),1fr))">${core.map(card).join('')}</div>
+ <h3 style="margin-top:2rem">Survival school</h3><p class="muted">Rapid-fire trivia rounds, no decisions.</p>
+ <div class="grid" style="margin-top:.8rem;grid-template-columns:repeat(auto-fill,minmax(min(100%,20rem),1fr))">${skill.map(card).join('')}</div>
+ ${board()}
  ${joinCard()}
+</div>`},
+
+play(){
+ const st=story(),b=beat(),P=S.play;if(!st||!b)return V.hub();
+ const total=st.beats.length,Q=curQ(),done=P.pick!==null;
+ const prog=`<div class="prog">${st.beats.map((x,i)=>`<i class="${i<P.b?'d':i===P.b?'c':''} ${x.d?'dec':''}"></i>`).join('')}</div>`;
+ let body='';
+ if(Q){
+  body=`${S.players.length>1?`<div class="who">${S.players.map((p,i)=>`<button class="${P.who===i?'on':''}" data-act="who" data-i="${i}">${dot(p)}${esc(p.n)}</button>`).join('')}</div>`:''}
+  <p class="q">${esc(fill(Q.q))}</p>
+  <div class="opts">${Q.o.map((o,i)=>`<button class="opt ${done&&i===Q.a?'right':''} ${done&&i===P.pick&&i!==Q.a?'wrong':''}" data-act="ans" data-i="${i}" ${done?'disabled':''}><span class="k">${'ABCD'[i]}</span>${esc(fill(o))}</button>`).join('')}</div>
+  ${!done&&phones().length?`<div class="card" style="margin-top:1rem"><div class="row" style="justify-content:space-between"><div><b>Phone answers</b> <span class="muted">${phones().map(f=>`${esc(f.name)} ${f.key===qkey()&&typeof f.ans==='number'?'✓':'…'}`).join(' · ')}</span></div><button class="btn" data-act="reveal">Reveal answer</button></div></div>`:''}
+  ${done?`<div class="reveal pop"><h3>${P.pick===-1?'The answer: '+esc(fill(Q.o[Q.a])):P.pick===Q.a?'Correct! +20':'Not quite. The answer: '+esc(fill(Q.o[Q.a]))}</h3>${P.got&&P.got.length?`<p><b>Got it on their phones:</b> ${P.got.map(esc).join(', ')} (+20 each)</p>`:''}<p>${esc(fill(Q.tip))}</p><button class="btn" data-act="next" id="nextBtn" style="margin-top:.8rem">${P.b+1<total?'Continue →':'Finish →'}</button></div>`:''}`;
+ } else body=decision(b.d,P.b+1<total);
+ return `<div class="wrap play">
+ <div class="row" style="justify-content:space-between"><h3 style="color:var(--yel)">${esc(st.t)}</h3><span class="muted">${P.b+1} / ${total}</span></div>
+ ${prog}
+ <div class="scene pop"><div class="stamp">${esc(b.t)}</div>${b.say?`<p class="say">${esc(b.say)}</p>`:''}</div>
+ ${body}
+ <div class="row" style="margin-top:2rem;justify-content:space-between">${board()}<div class="row"><button class="btn ghost" data-act="read">Read aloud</button><button class="btn ghost" data-go="hub">Exit</button></div></div>
+</div>`},
+
+recap(){
+ const st=story(),m=mission(st),P=S.play;
+ return `<div class="wrap" style="max-width:1000px">
+ <h3 style="color:var(--yel)">${esc(st.t)} · complete</h3>
+ <h2 style="margin-top:.4rem">${P.right}/${m.qs.length} right as a family</h2>
+ ${P.added.length?`<div class="card" style="margin-top:1.4rem"><b>Added to your plan tonight</b><div class="grid" style="margin-top:.8rem">${P.added.map(a=>`<div class="item on" style="cursor:default"><span class="ck">✓</span><span>${esc(a)}</span></div>`).join('')}</div></div>`:''}
  ${board()}
- ${nav('bag','roles')}
-</div>`;
- if(z.i>=M.qs.length)return `<div class="wrap" style="text-align:center"><h2>Mission "${M.t}" complete!</h2><p class="big" style="margin:1rem 0">${z.right}/${M.qs.length}</p><p class="lead" style="margin:0 auto">right answers as a family</p><div style="display:flex;justify-content:center">${board()}</div><p class="muted">Next practice: around ${addMonths(today(),3)}</p><div class="row" style="justify-content:center;margin-top:1rem"><button class="btn ghost" data-act="missions">Pick another mission</button><button class="btn" data-go="roles" id="doneNext">Next round →</button></div></div>`;
- const Q=M.qs[z.i],done=z.pick!==null;
+ <p class="muted">Your plan is ${score()}% complete. Next family check-in: around ${addMonths(today(),3)}.</p>
+ <div class="row" style="margin-top:1.4rem"><button class="btn" data-go="hub" id="recapNext">Next emergency →</button><button class="btn ghost" data-go="plan">See our plan</button></div>
+</div>`},
+
+plan(){
+ const p=S.plan;
+ const f=(v,l)=>v?esc(v):`<span class="blank">Not set yet${whereFilled(l)?` · play "${esc(whereFilled(l))}"`:''}</span>`;
+ const roleList=Object.entries(ROLES).filter(([k])=>S.roles[k]!=='na').map(([k,t])=>{const v=S.roles[k];return `<div>${t}: <b>${v!==undefined&&v!==''&&S.players[v]?esc(S.players[v].n):'<span class="blank">open</span>'}</b></div>`}).join('');
+ const todo=[...BAG.filter(b=>!S.bag[b.id]),...HOME.filter(h=>!S.home[h.id])];
  return `<div class="wrap">
- <div class="row" style="justify-content:space-between"><h2 style="color:${M.c}">${M.t}</h2><span class="chip" style="padding-left:.9rem">Question ${z.i+1} of ${M.qs.length}</span></div>
- ${S.players.length?`<p class="muted" style="margin-top:1rem">Whose turn?</p><div class="who">${S.players.map((p,i)=>`<button class="${z.who===i?'on':''}" data-act="who" data-i="${i}">${dot(p)}${esc(p.n)}</button>`).join('')}</div>`:''}
- <div class="row" style="align-items:flex-start"><p class="q" style="flex:1">${fill(Q.q)}</p><button class="btn ghost" data-act="say" style="margin-top:.6rem">Read it out loud</button></div>
- <div class="opts">${Q.o.map((o,i)=>`<button class="opt ${done&&i===Q.a?'right':''} ${done&&i===z.pick&&i!==Q.a?'wrong':''}" data-act="ans" data-i="${i}" ${done?'disabled':''}><span class="k">${'ABCD'[i]}</span>${fill(o)}</button>`).join('')}</div>
- ${!done&&phones().length?`<div class="card" style="margin-top:1rem"><div class="row" style="justify-content:space-between"><div><b>Phone answers</b> <span class="muted">${phones().map(f=>`${esc(f.name)} ${f.key===qkey()&&typeof f.ans==='number'?'✓':'…'}`).join(' · ')}</span></div><button class="btn" data-act="reveal">Reveal answer</button></div></div>`:''}
- ${done?`<div class="reveal pop"><h3>${z.pick===-1?'The answer is: '+fill(Q.o[Q.a]):z.pick===Q.a?'Correct! +20':'Not quite. The answer is: '+fill(Q.o[Q.a])}</h3>${z.got&&z.got.length?`<p><b>Got it on their phones:</b> ${z.got.map(esc).join(', ')} (+20 each)</p>`:''}<p><b>Why:</b> ${fill(Q.tip)}</p><button class="btn" data-act="nextQ" id="nextQ" style="margin-top:.8rem">Next question →</button></div>`:''}
- ${board()}
- <div class="row" style="margin-top:2rem"><button class="btn ghost" data-act="missions">← All missions</button></div>
-</div>`},
-
-roles(){return `<div class="wrap">
- <h2>Round 5: Everyone gets a job</h2>
- <p class="lead">When it's time to go, who does what? Everyone gets a job, even the little ones.</p>
- <div style="display:grid;gap:.7rem;margin-top:1.4rem">${ROLES.map(r=>`<div class="role"><b>${r.t}</b><select id="r_${r.id}" data-role="${r.id}" aria-label="${r.t}"><option value="">Pick someone…</option>${S.players.map((p,i)=>`<option value="${i}" ${String(S.roles[r.id])===String(i)?'selected':''}>${esc(p.n)}</option>`).join('')}<option value="na" ${S.roles[r.id]==='na'?'selected':''}>Doesn't apply to us</option></select></div>`).join('')}</div>
- ${nav('quiz','home')}
-</div>`},
-
-home(){return `<div class="wrap">
- <h2>Round 6: House check</h2>
- <p class="lead">Last round! Grown-ups, tap what's true today. Anything left goes on our to-do list.</p>
- <div class="grid" style="margin-top:1.4rem">${HOME.map(b=>`<button class="item ${S.home[b.id]?'on':''}" data-act="home" data-id="${b.id}"><span class="ck">${S.home[b.id]?'✓':''}</span><span><b>${b.t}</b><small>${b.d}</small></span></button>`).join('')}</div>
- <div class="card" style="margin-top:1.4rem"><label for="ice">Medical needs, allergies, or anything responders should know</label><input id="ice" data-f="ice" value="${esc(S.plan.ice)}"><label for="notes" style="margin-top:.8rem">Other notes (pets' names, building exits, neighbors to check on)</label><input id="notes" data-f="notes" value="${esc(S.plan.notes)}"></div>
- ${nav('roles','plan','See our plan →')}
-</div>`},
-
-plan(){const p=S.plan,f=(v,l)=>v?esc(v):`<span class="blank">${l}</span>`;
- const missBag=BAG.filter(b=>!S.bag[b.id]),missHome=HOME.filter(h=>!S.home[h.id]);
- const roleList=ROLES.filter(r=>S.roles[r.id]!=='na').map(r=>{const v=S.roles[r.id];const who=v!==undefined&&v!==''&&S.players[v]?esc(S.players[v].n):'<span class="blank">not assigned</span>';return `<div>${r.t}: <b>${who}</b></div>`}).join('');
- return `<div class="wrap">
- <div class="row" style="justify-content:space-between;margin-bottom:1.2rem"><div><h2>You're ${score()}% ready</h2><p class="lead">${score()>=80?'Squad goals. Practice it twice a year.':'Great start. Knock out the to-dos and play a new mission in a few months.'}</p></div><div class="row"><button class="btn" data-act="copy">Copy plan</button><button class="btn ghost" data-go="start">Home</button></div></div>
- ${board()}
- <div class="plan" style="margin-top:1rem">
+ <div class="row" style="justify-content:space-between;margin-bottom:1.2rem"><div><h2>You're ${score()}% ready</h2><p class="lead">Every emergency you play fills in more of this.</p></div><div class="row"><button class="btn" data-act="copy">Copy plan</button><button class="btn ghost" data-go="hub">Play an emergency</button></div></div>
+ <div class="plan">
   <h2>Our family emergency plan</h2>
-  <div class="sec"><div class="lbl">Home base</div><b>${f(p.home,'address not added yet')}</b></div>
-  <div class="sec"><div class="lbl">Squad</div>${S.players.length?`<div class="two">${S.players.map(x=>`<div><b>${esc(x.n)}</b>: ${x.away?f(x.addr,'address not added'):'home base'}</div>`).join('')}</div>`:'<span class="blank">add family members</span>'}</div>
-  <div class="sec two"><div><div class="lbl">Emergency number</div><b style="font-size:1.6rem">${esc(N())}</b></div><div><div class="lbl">Family code word</div>${p.word?`<button class="btn ghost" data-act="peek" style="color:#0a0a0a;box-shadow:inset 0 0 0 2px #1d122633">${S.peek?esc(p.word):'Tap to show'}</button>`:'<span class="blank">not picked yet</span>'}</div><div><div class="lbl">Meet outside home</div>${f(p.m1,'not set yet')}</div><div><div class="lbl">Meet outside the neighborhood</div>${f(p.m2,'not set yet')}</div><div><div class="lbl">Far-away helper</div>${f(p.cn,'name')} · ${f(p.cp,'phone')}</div></div>
+  <div class="sec two"><div><div class="lbl">Emergency</div><b style="font-size:1.6rem">911</b></div><div><div class="lbl">Home base</div><b>${f(p.home,FIELDS.home)}</b></div></div>
+  <div class="sec"><div class="lbl">Family</div>${S.players.length?`<div class="two">${S.players.map(x=>`<div><b>${esc(x.n)}</b>: ${x.away?(x.addr?esc(x.addr):'<span class="blank">address not added</span>'):'home base'}</div>`).join('')}</div>`:'<span class="blank">add family members</span>'}</div>
+  <div class="sec two"><div><div class="lbl">Meet outside home</div>${f(p.m1,FIELDS.m1)}</div><div><div class="lbl">Meet outside the neighborhood</div>${f(p.m2,FIELDS.m2)}</div><div><div class="lbl">Far-away helper</div>${p.cn?esc(p.cn)+(p.cp?' · '+esc(p.cp):''):f('',FIELDS.cn)}</div><div><div class="lbl">Family code word</div>${p.word?`<button class="btn ghost" data-act="peek" style="color:#0a0a0a;box-shadow:inset 0 0 0 2px #0a0a0a33">${S.peek?esc(p.word):'Tap to show'}</button>`:f('',FIELDS.word)}</div></div>
   <div class="sec"><div class="lbl">Jobs</div><div class="two">${roleList}</div></div>
-  <div class="sec two"><div><div class="lbl">Medical / need-to-know</div>${f(p.ice,'none listed')}</div><div><div class="lbl">Notes</div>${f(p.notes,'none')}</div></div>
-  <div class="sec"><div class="lbl">Rules we all know</div><div class="two"><div>Fire: get out, stay out, go to the spot</div><div>Smoke: crawl low</div><div>Phones busy: send a short text</div><div>Flooded road: turn around</div><div>Found a gun: don't touch, leave, tell</div><div>Strangers and surprise money calls: ask for the code word</div></div></div>
-  <div class="sec"><div class="lbl">Missions practiced</div><div class="two">${MISSIONS.map(m=>{const r=S.missions[m.id];return `<div>${r?'✓':'☐'} ${m.t}${r?` <span class="lbl">${nice(r.date)}</span>`:''}</div>`}).join('')}</div><p style="margin-top:.6rem"><b>Next family check-in:</b> ${addMonths(lastPlayed(),3)}</p></div>
-  <div class="sec"><div class="lbl">Our to-do list</div>${missBag.length+missHome.length?`<div class="two">${[...missBag,...missHome].map(x=>`<div>☐ ${x.t}</div>`).join('')}</div>`:'<b>Nothing left. Amazing.</b>'}</div>
+  <div class="sec"><div class="lbl">Medical notes</div>${f(p.ice,FIELDS.ice)}</div>
+  <div class="sec"><div class="lbl">Emergencies practiced</div><div class="two">${STORIES.filter(s=>!s.k).map(s=>{const r=S.missions[s.id];return `<div>${r?'✓':'☐'} ${esc(s.t)}${r?` <span class="lbl">${nice(r.date)}</span>`:''}</div>`}).join('')}</div><p style="margin-top:.6rem"><b>Next family check-in:</b> ${addMonths(lastPlayed(),3)}</p></div>
+  <div class="sec"><div class="lbl">To-do</div>${todo.length?`<div class="two">${todo.map(x=>`<div>☐ ${esc(x.t)}</div>`).join('')}</div>`:'<b>Nothing left.</b>'}</div>
  </div>
- <p class="note" style="margin-top:1rem">Saved in this browser. Copy plan pastes it into a family text (the code word is left out on purpose, so share that out loud). General safety basics; in a real emergency, follow your local officials.</p>
+ <p class="note" style="margin-top:1rem">Saved only in this browser. Copy plan leaves out the code word on purpose. General safety guidance; in a real emergency, follow local officials.</p>
 </div>`}
 };
-function lastPlayed(){const d=Object.values(S.missions).map(r=>r.date).sort().pop();return d||today()}
-function board(){
- if(!S.players.length)return '';
- const s=[...S.players].map((p,i)=>({...p,i})).sort((a,b)=>b.pts-a.pts);
- return `<div class="board">${s.map((p,k)=>`<span class="chip">${dot(p)}${esc(p.n)} <span class="pts">${p.pts}</span>${k===0&&p.pts>0?' 👑':''}</span>`).join('')}</div>`;
+
+function decision(d,more){
+ const P=S.play,btn=`<button class="btn" data-act="next" id="nextBtn" style="margin-top:1.2rem">${more?'Lock it in →':'Finish →'}</button>`;
+ let inner='';
+ if(d.k==='text')inner=`<label for="dv">${esc(d.p)}</label><input id="dv" data-f="${d.f}" autocomplete="off" value="${esc(S.plan[d.f])}" placeholder="${esc(d.ph||'')}">${d.secret?'<p class="note">Stays off the copied plan.</p>':''}`;
+ else if(d.k==='contact')inner=`<p class="dq">${esc(d.p)}</p><div class="row"><div style="flex:1 1 14rem"><label for="dv">Name</label><input id="dv" data-f="cn" value="${esc(S.plan.cn)}" autocomplete="off"></div><div style="flex:1 1 12rem"><label for="dv2">Phone</label><input id="dv2" data-f="cp" value="${esc(S.plan.cp)}" inputmode="tel" autocomplete="off"></div></div>`;
+ else if(d.k==='role'){const v=S.roles[d.r];inner=`<p class="dq">${esc(d.p)}</p><div class="who">${S.players.map((p,i)=>`<button class="${String(v)===String(i)?'on':''}" data-act="role" data-r="${d.r}" data-v="${i}">${dot(p)}${esc(p.n)}</button>`).join('')}<button class="${v==='na'?'on':''}" data-act="role" data-r="${d.r}" data-v="na" style="padding-left:1rem">Doesn't apply</button></div>`}
+ else{const L=d.k==='bag'?BAG:HOME,o=S[d.k];inner=`<p class="dq">${esc(d.p||(d.k==='bag'?'Tap what you actually have.':'Tap what\'s true today.'))}</p><div class="grid">${d.ids.map(id=>L.find(x=>x.id===id)).map(x=>`<button class="item ${o[x.id]?'on':''}" data-act="tog" data-k="${d.k}" data-id="${x.id}"><span class="ck">${o[x.id]?'✓':''}</span><span><b>${esc(x.t)}</b><small>${esc(x.d)}</small></span></button>`).join('')}</div>`}
+ return `<div class="decide"><div class="tag">Family decision</div>${inner}${btn}</div>`;
 }
-function planText(){
- const p=S.plan,v=(x,l)=>x||`(${l})`;
- const roles=ROLES.filter(r=>S.roles[r.id]!=='na').map(r=>`- ${r.t}: ${S.players[S.roles[r.id]]?.n||'(not assigned)'}`).join('\n');
- const todo=[...BAG.filter(b=>!S.bag[b.id]),...HOME.filter(h=>!S.home[h.id])].map(x=>`- ${x.t}`).join('\n')||'- Nothing left!';
- return `OUR FAMILY EMERGENCY PLAN\nHome base: ${v(p.home,'address not added')}\nSquad:\n${S.players.map(x=>`- ${x.n}: ${x.away?(x.addr||'(address not added)'):'home base'}`).join('\n')}\n\nEmergency number: ${N()}\nFamily code word: we all know it (never text it)\nNext family check-in: ${addMonths(lastPlayed(),3)}\nMeet outside home: ${v(p.m1,'not set')}\nMeet outside neighborhood: ${v(p.m2,'not set')}\nFar-away helper: ${v(p.cn,'name')} ${v(p.cp,'phone')}\n\nJobs:\n${roles}\n\nMedical / need-to-know: ${p.ice||'none listed'}\nNotes: ${p.notes||'none'}\n\nTo-do:\n${todo}`;
+function decLabel(d){
+ if(d.k==='text')return S.plan[d.f]?FIELDS[d.f]:null;
+ if(d.k==='contact')return S.plan.cn?'Far-away helper: '+S.plan.cn:null;
+ if(d.k==='role'){const v=S.roles[d.r];return v!==undefined&&v!==''&&v!=='na'&&S.players[v]?ROLES[d.r]+': '+S.players[v].n:null}
+ const L=d.k==='bag'?BAG:HOME,n=d.ids.filter(id=>S[d.k][id]).length;return n?`${d.k==='bag'?'Go-bag':'House check'}: ${n} of ${d.ids.length}`:null;
 }
 
 function render(focusId,keep){
@@ -386,50 +465,58 @@ function render(focusId,keep){
  const y=scrollY;
  app.innerHTML=V[S.screen]();chrome();save();pushTV();
  if(keep){scrollTo(0,y);if(focusId&&$(focusId))$(focusId).focus({preventScroll:true});return}
- const el=(focusId&&$(focusId))||app.querySelector('h1,h2');
- if(el){if(el.matches('h1,h2'))el.tabIndex=-1;el.focus({preventScroll:true})}
+ const el=(focusId&&$(focusId))||app.querySelector('h1,h2,h3');
+ if(el){if(el.matches('h1,h2,h3'))el.tabIndex=-1;el.focus({preventScroll:true})}
  if(!focusId)scrollTo(0,0);
 }
-const go=k=>{S.screen=k;render(k==='squad'?'pname':null)};
-const pts=(i,n)=>{if(S.players[i]){S.players[i].pts+=n;}};
+const go=k=>{S.screen=k;render(k==='roster'?'pname':null)};
+
+function advance(){
+ const P=S.play,st=story(),b=beat();
+ if(b&&b.d){const l=decLabel(b.d);if(l&&!P.added.includes(l)){P.added.push(l);toast('Added to your plan ✓')}}
+ P.pick=null;P.got=[];
+ if(b&&b.q!==undefined&&S.players.length)P.who=(P.who+1)%S.players.length;
+ P.b++;
+ if(P.b>=st.beats.length){S.missions[st.id]={date:today(),score:P.right};S.screen='recap';render('recapNext');return}
+ const nb=beat();render(nb.d?(nb.d.k==='text'||nb.d.k==='contact'?'dv':'nextBtn'):null);
+}
 
 document.addEventListener('click',e=>{
+ if(PHONE)return;
  const g=e.target.closest('[data-go]');if(g){go(g.dataset.go);return}
  const b=e.target.closest('[data-act]');if(!b)return;
- const a=b.dataset.act,i=+b.dataset.i;
- if(a==='reset'){S=blank();go('squad')}
+ const a=b.dataset.act,i=+b.dataset.i,P=S.play;
+ if(a==='reset'){S=blank();go('roster')}
  if(a==='delP'){S.players.splice(i,1);S.roles={};render()}
- if(a==='bonus'){pts(i,10);b.disabled=true;toast(`+10 for ${S.players[i].n}!`);save()}
- if(a==='bag'||a==='home'){const o=S[a],id=b.dataset.id;o[id]=!o[id];if(a==='bag'&&o[id]&&S.players.length)toast('Found it!');render(null);const nb=app.querySelector(`[data-id="${id}"]`);nb&&nb.focus()}
- if(a==='who'){S.quiz.who=i;render()}
- const z=S.quiz,M=MISSIONS.find(m=>m.id===z.m);
- if(a==='mission'){Object.assign(z,{m:b.dataset.id,i:0,pick:null,right:0,who:S.players.length?0:null});render()}
- if(a==='missions'){z.m=null;render()}
- if(a==='say'&&M){const Q=M.qs[z.i];say(fill(Q.q)+'. '+Q.o.map((o,k)=>'ABCD'[k]+': '+fill(o)).join('. '))}
- if(a==='ans'&&M){z.pick=i;if(i===M.qs[z.i].a){z.right++;if(z.who!==null)pts(z.who,20)}scorePhones();render('nextQ')}
- if(a==='reveal'&&M){z.pick=-1;scorePhones();if(z.got.length)z.right++;render('nextQ')}
- if(a==='nextQ'&&M){z.i++;z.pick=null;z.got=[];if(S.players.length&&z.who!==null)z.who=(z.who+1)%S.players.length;if(z.i>=M.qs.length)S.missions[M.id]={date:today(),score:z.right};render(z.i>=M.qs.length?'doneNext':null)}
- if(a==='peek'){S.peek=!S.peek;render()}
- if(a==='copy'){navigator.clipboard?.writeText(planText()).then(()=>toast('Plan copied!'),()=>toast('Copy blocked here, select the text instead'))}
+ if(a==='begin'){Object.assign(P,{s:b.dataset.id,b:0,pick:null,right:0,got:[],scored:null,added:[],who:0});S.screen='play';render(beat().d?'nextBtn':null)}
+ if(a==='who'){P.who=i;render(null,true)}
+ if(a==='ans'){const Q=curQ();if(!Q||P.pick!==null)return;P.pick=i;if(i===Q.a){P.right++;if(S.players[P.who])pts(P.who,20)}scorePhones();render('nextBtn',true)}
+ if(a==='reveal'){const Q=curQ();if(!Q)return;P.pick=-1;scorePhones();if(P.got.length)P.right++;render('nextBtn',true)}
+ if(a==='next')advance();
+ if(a==='role'){const v=b.dataset.v;S.roles[b.dataset.r]=v==='na'?'na':+v;render('nextBtn',true)}
+ if(a==='tog'){const o=S[b.dataset.k],id=b.dataset.id;o[id]=!o[id];render(null,true);const nb=app.querySelector(`[data-id="${id}"]`);nb&&nb.focus({preventScroll:true})}
+ if(a==='read'){const st=story(),bt=beat(),Q=curQ();let t=(bt?.say||'')+' ';if(Q)t+=fill(Q.q)+' '+Q.o.map((o,k)=>'ABCD'[k]+'. '+fill(o)).join('. ');else if(bt?.d)t+=bt.d.p||'';say(t)}
+ if(a==='peek'){S.peek=!S.peek;render(null,true)}
+ if(a==='copy'){navigator.clipboard?.writeText(planText()).then(()=>toast('Plan copied!'),()=>toast('Copy blocked here'))}
 });
 document.addEventListener('submit',e=>{
  if(e.target.id!=='addP')return;e.preventDefault();
  const v=$('pname').value.trim();if(!v)return;
  S.players.push({n:v.slice(0,24),c:COLORS[S.players.length%COLORS.length],pts:0,away:false,addr:''});render('pname');
 });
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id&&e.target.id.startsWith('dv')&&S.screen==='play'){e.preventDefault();advance()}});
 document.addEventListener('input',e=>{
  const f=e.target.dataset.f;if(f){S.plan[f]=e.target.value;chrome();save()}
  if(e.target.dataset.addr!==undefined){const p=S.players[+e.target.dataset.addr];if(p){p.addr=e.target.value;save()}}
 });
 document.addEventListener('change',e=>{
- if(e.target.dataset.loc!==undefined){const i=+e.target.dataset.loc,p=S.players[i];if(p){p.away=e.target.value==='away';render(p.away?'addr_'+i:'loc_'+i)}return}
- const r=e.target.dataset.role;if(r!==undefined){const v=e.target.value;S.roles[r]=v===''||v==='na'?v:+v;chrome();save()}
+ if(e.target.dataset.loc!==undefined){const i=+e.target.dataset.loc,p=S.players[i];if(p){p.away=e.target.value==='away';render(p.away?'addr_'+i:'loc_'+i,true)}}
 });
-// TV remote / arrow key navigation between controls
+// TV remote / arrow keys move focus between controls
 document.addEventListener('keydown',e=>{
  if(!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key))return;
  const t=document.activeElement;if(t&&(t.tagName==='INPUT'||t.tagName==='SELECT'))return;
- const els=[...document.querySelectorAll('button:not([disabled]),input,select')].filter(x=>x.offsetParent);
+ const els=[...document.querySelectorAll('button:not([disabled]),input,select,a[href]')].filter(x=>x.offsetParent);
  if(!els.length)return;e.preventDefault();
  if(!t||!els.includes(t)){els[0].focus();return}
  const r=t.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
@@ -439,37 +526,42 @@ document.addEventListener('keydown',e=>{
   const along=dx*dir[0]+dy*dir[1];if(along<=4)continue;const off=Math.abs(dx*dir[1])+Math.abs(dy*dir[0]);const d=along+off*2;if(d<bd){bd=d;best=x}}
  if(best){best.focus();best.scrollIntoView({block:'nearest',behavior:'smooth'})}
 });
+function planText(){
+ const p=S.plan,v=(x,l)=>x||`(${l})`;
+ const roles=Object.entries(ROLES).filter(([k])=>S.roles[k]!=='na').map(([k,t])=>`- ${t}: ${S.players[S.roles[k]]?.n||'(open)'}`).join('\n');
+ const todo=[...BAG.filter(b=>!S.bag[b.id]),...HOME.filter(h=>!S.home[h.id])].map(x=>`- ${x.t}`).join('\n')||'- Nothing left!';
+ return `OUR FAMILY EMERGENCY PLAN\nEmergency: 911\nHome base: ${v(p.home,'not set')}\nFamily:\n${S.players.map(x=>`- ${x.n}: ${x.away?(x.addr||'(address not added)'):'home base'}`).join('\n')}\n\nMeet outside home: ${v(p.m1,'not set')}\nMeet outside neighborhood: ${v(p.m2,'not set')}\nFar-away helper: ${v(p.cn,'name')} ${p.cp||''}\nFamily code word: we all know it (never text it)\n\nJobs:\n${roles}\n\nMedical notes: ${p.ice||'none listed'}\n\nTo-do:\n${todo}\n\nNext family check-in: ${addMonths(lastPlayed(),3)}`;
+}
 
 // ---- Phones as answer buttons: TV hosts a room code, phones join over WebRTC (PeerJS) ----
 const PFX='readysquad-v1-',PO=window.RS_PEER_OPTS||{};
 let room=null,PHONE=location.hash==='#phone',me={name:null,key:null,ans:null};
 let peer=null,conns=new Map(),phoneMap=new Map(),tvState=null,tvConn=null,phoneErr='',CODE='';
 const phones=()=>[...phoneMap.values()].filter(f=>typeof f.name==='string');
-const tvPeer=()=>tvState?{presence:tvState}:null;
 const clean=x=>typeof x==='string'?x.slice(0,300):'';
-function qkey(){const z=S.quiz;return z.m&&z.i<(MISSIONS.find(m=>m.id===z.m)?.qs.length||0)?z.m+'-'+z.i:null}
+function qkey(){return S&&S.screen==='play'&&curQ()?S.play.s+'-'+S.play.b:null}
 function tvPayload(){
- const z=S.quiz,M=MISSIONS.find(m=>m.id===z.m),k=S.screen==='quiz'?qkey():null;
- const un=t=>t.replace(/&amp;/g,'&');
- return {role:'tv',players:S.players.map(p=>p.n),q:k?{key:k,text:un(fill(M.qs[z.i].q)),opts:M.qs[z.i].o.map(o=>un(fill(o))),revealed:z.pick!==null,a:z.pick!==null?M.qs[z.i].a:null,mission:M.t}:null};
+ const k=qkey(),Q=k?curQ():null,P=S.play;
+ return {role:'tv',players:S.players.map(p=>p.n),q:Q?{key:k,text:fill(Q.q),opts:Q.o.map(fill),revealed:P.pick!==null,a:P.pick!==null?Q.a:null,mission:story().t,say:beat().say||''}:null};
 }
 function pushTV(){if(PHONE||!conns.size)return;const d=tvPayload();for(const c of conns.values())try{c.send(d)}catch(e){}}
 function scorePhones(){
- const z=S.quiz,M=MISSIONS.find(m=>m.id===z.m),k=qkey();z.got=[];
- if(!M||!k||z.scored===k)return;z.scored=k;
+ const P=S.play,Q=curQ(),k=qkey();P.got=[];
+ if(!Q||!k||P.scored===k)return;P.scored=k;
  const seen=new Set();
  for(const f of phones()){if(f.key!==k||typeof f.ans!=='number'||seen.has(f.name))continue;seen.add(f.name);
-  const i=S.players.findIndex(p=>p.n===f.name);if(i>=0&&f.ans===M.qs[z.i].a){pts(i,20);z.got.push(f.name)}}
+  const i=S.players.findIndex(p=>p.n===f.name);if(i>=0&&f.ans===Q.a){pts(i,20);P.got.push(f.name)}}
 }
 function joinCard(){
  if(!room)return `<div class="card" style="margin-top:1.4rem;border:2px dashed var(--line)"><h3>Play with phones (optional)</h3><p class="muted">Setting up a room code…</p></div>`;
  const n=phones(),url=location.origin+location.pathname;
  return `<div class="card" style="margin-top:1.4rem;border:2px dashed var(--line)"><div class="row" style="justify-content:space-between;align-items:center"><div style="flex:1 1 20rem"><h3>Play with phones (optional)</h3><p class="muted">On each phone, go to <b style="color:var(--ink)">${esc(url.replace(/^https?:\/\//,''))}</b>, tap "Joining on a phone?", and enter the code. No app or account needed.</p><p><b>${n.length} phone${n.length===1?'':'s'} connected</b>${n.length?': '+n.map(f=>esc(f.name)).join(', '):''}</p></div><div style="text-align:center"><div class="muted">Room code</div><div class="big" style="letter-spacing:.08em">${esc(CODE)}</div></div></div></div>`;
 }
+
 function refreshTV(){
  if(PHONE||!S)return;
  const a=document.activeElement;if(a&&(a.tagName==='INPUT'||a.tagName==='SELECT'))return;
- clearTimeout(refreshTV.t);refreshTV.t=setTimeout(()=>{if(['quiz','squad'].includes(S.screen))render(a&&a.id,true)},150);
+ clearTimeout(refreshTV.t);refreshTV.t=setTimeout(()=>{if(['play','roster','hub'].includes(S.screen))render(a&&a.id,true)},150);
 }
 function hostRoom(){
  if(!window.Peer)return;
@@ -506,7 +598,7 @@ function phoneView(){
  else if(!me.name||!names.includes(me.name))h=`<h2>Who are you?</h2><div style="display:grid;gap:.8rem;margin-top:1rem">${names.map((n,i)=>`<button class="opt" data-pick="${i}"><span class="k">${esc(n.trim()[0]||'?').toUpperCase()}</span>${esc(n)}</button>`).join('')||'<p class="muted">Add players on the TV first.</p>'}</div>`;
  else if(!q||typeof q.key!=='string'||!Array.isArray(q.opts))h=`<h2>Hi ${esc(me.name)}!</h2><p class="lead">Look at the TV. Your answer buttons show up here during missions.</p>`;
  else{const mine=me.key===q.key?me.ans:null;
-  h=`<p class="muted">${esc(q.mission)}</p><p class="q" style="font-size:1.4rem">${esc(q.text)}</p><div style="display:grid;gap:.8rem">${q.opts.slice(0,4).map((o,i)=>{const cls=q.revealed?(i===q.a?'right':i===mine?'wrong':''):(i===mine?'right':'');return `<button class="opt ${cls}" data-ans="${i}" ${q.revealed?'disabled':''}><span class="k">${'ABCD'[i]}</span>${esc(o)}</button>`}).join('')}</div>
+  h=`<p class="muted">${esc(q.mission)}</p>${q.say?`<p style="margin:.4rem 0 0">${esc(q.say)}</p>`:''}<p class="q" style="font-size:1.4rem">${esc(q.text)}</p><div style="display:grid;gap:.8rem">${q.opts.slice(0,4).map((o,i)=>{const cls=q.revealed?(i===q.a?'right':i===mine?'wrong':''):(i===mine?'right':'');return `<button class="opt ${cls}" data-ans="${i}" ${q.revealed?'disabled':''}><span class="k">${'ABCD'[i]}</span>${esc(o)}</button>`}).join('')}</div>
   <p class="lead" style="margin-top:1rem">${q.revealed?(mine===null?'Answer was shown on the TV.':mine===q.a?'You got it! +20':'Good try!'):(mine===null?'Tap your answer.':'Locked in! You can still change it.')}</p>`}
  app.innerHTML=`<div class="wrap" style="max-width:640px"><b style="color:var(--org)">Ready Squad · phone${me.name?' · '+esc(me.name):''}</b><div style="margin-top:1rem">${h}</div><p style="margin-top:2rem"><a href="#" style="color:var(--mute)">Back to the full game</a></p></div>`;
 }
@@ -521,14 +613,19 @@ document.addEventListener('click',e=>{
 addEventListener('hashchange',()=>{const was=PHONE;PHONE=location.hash==='#phone';if(PHONE)phoneView();else{if(was&&peer){try{peer.destroy()}catch(e){};peer=null;tvConn=null;tvState=null;room=null}S&&render();if(!peer)hostRoom()}});
 addEventListener('load',()=>{if(!PHONE)hostRoom();else{const m=new URLSearchParams(location.search).get('code');if(m)joinRoom(m.toUpperCase())}});
 
-function start(d){
- let st=d&&d.S;
- if(!st){try{st=JSON.parse(localStorage.getItem(K)||'null')}catch(e){}}
+
+function start(){
+ let st=null;try{st=JSON.parse(localStorage.getItem(K)||'null')}catch(e){}
  S=Object.assign(blank(),st||{});
- S.plan=Object.assign(blank().plan,S.plan);S.quiz=Object.assign(blank().quiz,S.quiz);S.peek=false;
+ S.plan=Object.assign(blank().plan,S.plan);S.play=Object.assign(blank().play,S.play);S.peek=false;
+ for(const k of ['bag','home','roles','missions'])if(!S[k]||typeof S[k]!=='object')S[k]={};
+ if(!V[S.screen])S.screen=S.players.length?'hub':'start';
+ if(S.screen==='play'&&!beat())S.screen='hub';
+ // drop scores from old question sets
+ for(const k of Object.keys(S.missions))if(!STORIES.find(s=>s.id===k))delete S.missions[k];
  render();
 }
-start({});
+start();
 }
 </script>
 </body>
