@@ -9,7 +9,7 @@
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800;900&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#211830;--panel:#2e2342;--line:#45375e;--ink:#fff8ef;--mute:#c9bcd9;--org:#ff6a1a;--yel:#ffd23f;--ok:#4fd1a5;--bad:#ff5c6c}
+:root{color-scheme:dark;--bg:#0b0b0b;--panel:#1a1a1a;--line:#333333;--ink:#f5f5f2;--mute:#a3a3a3;--org:#ffd400;--yel:#ffd400;--ok:#ffd400;--bad:#8c8c8c}
 *{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 html{font-size:clamp(15px,1.1vw + 8px,26px)}
 body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.5 Rubik,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
@@ -20,17 +20,17 @@ h2{font-size:clamp(1.7rem,3vw,2.6rem);font-weight:800}
 h3{font-size:1.2rem;font-weight:700}
 p{margin:.4em 0;max-width:70ch}
 .wrap{max-width:1400px;margin:0 auto;padding:clamp(16px,3vw,48px)}
-header.bar{display:flex;align-items:center;gap:1rem;flex-wrap:wrap;padding:.7rem clamp(16px,3vw,48px);background:var(--org);color:#1d1226}
+header.bar{display:flex;align-items:center;gap:1rem;flex-wrap:wrap;padding:.7rem clamp(16px,3vw,48px);background:var(--org);color:#0a0a0a}
 header.bar b{font-size:1.3rem;font-weight:900;letter-spacing:-.01em}
 .meter{flex:1;min-width:180px;display:flex;align-items:center;gap:.6rem;font-weight:700}
 .meter .track{flex:1;height:.9rem;border-radius:99px;background:#1d122633;overflow:hidden}
-.meter .fill{height:100%;background:#1d1226;transition:width .5s}
+.meter .fill{height:100%;background:#0a0a0a;transition:width .5s}
 .steps{display:flex;gap:.4rem;flex-wrap:wrap}
 .steps button{border:0;border-radius:99px;padding:.35rem .8rem;background:#1d12261f;font-weight:600;cursor:pointer;min-height:44px}
-.steps button.on{background:#1d1226;color:var(--yel)}
-.btn{border:0;border-radius:14px;padding:.75rem 1.4rem;font-weight:800;font-size:1.05rem;cursor:pointer;min-height:48px;background:var(--yel);color:#1d1226}
+.steps button.on{background:#0a0a0a;color:var(--yel)}
+.btn{border:0;border-radius:14px;padding:.75rem 1.4rem;font-weight:800;font-size:1.05rem;cursor:pointer;min-height:48px;background:var(--yel);color:#0a0a0a}
 .btn.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px var(--line)}
-.btn.org{background:var(--org);color:#1d1226}
+.btn.org{background:var(--org);color:#0a0a0a}
 :focus-visible{outline:4px solid var(--yel);outline-offset:3px}h1:focus,h2:focus{outline:none}
 input,select{background:var(--panel);border:2px solid var(--line);border-radius:12px;padding:.65rem .9rem;font-size:max(16px,1rem);width:100%;min-height:48px}
 label{display:block;font-weight:600;color:var(--mute);margin-bottom:.3rem;font-size:.9rem}
@@ -42,21 +42,21 @@ label{display:block;font-weight:600;color:var(--mute);margin-bottom:.3rem;font-s
 .hero svg{width:100%;height:auto}
 .lead{font-size:1.2rem;color:var(--mute)}
 .chip{display:inline-flex;align-items:center;gap:.5rem;padding:.4rem .9rem .4rem .4rem;border-radius:99px;background:var(--panel);font-weight:700}
-.dot{width:1.8rem;height:1.8rem;border-radius:50%;display:grid;place-items:center;color:#1d1226;font-weight:900;font-size:.9rem;flex:none}
+.dot{width:1.8rem;height:1.8rem;border-radius:50%;display:grid;place-items:center;color:#0a0a0a;font-weight:900;font-size:.9rem;flex:none}
 .x{border:0;background:none;color:var(--mute);cursor:pointer;font-size:1.2rem;min-width:44px;min-height:44px}
 .item{display:flex;gap:.8rem;align-items:center;text-align:left;width:100%;border:2px solid var(--line);background:var(--panel);border-radius:16px;padding:.8rem 1rem;cursor:pointer;min-height:64px;transition:transform .15s,background .2s}
 .item:hover{transform:translateY(-2px)}
-.item.on{background:#3d2f1f;border-color:var(--yel)}
+.item.on{background:#2a2500;border-color:var(--yel)}
 .item .ck{width:1.6rem;height:1.6rem;border-radius:8px;border:2px solid var(--mute);flex:none;display:grid;place-items:center;font-weight:900}
-.item.on .ck{background:var(--yel);border-color:var(--yel);color:#1d1226}
+.item.on .ck{background:var(--yel);border-color:var(--yel);color:#0a0a0a}
 .item small{display:block;color:var(--mute);font-size:.8rem;font-weight:400}
 .q{font-size:clamp(1.5rem,2.6vw,2.3rem);font-weight:800;line-height:1.2;margin:.6rem 0 1.2rem;max-width:30ch}
 .opts{display:grid;gap:.8rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,20rem),1fr))}
 .opt{border:0;border-radius:18px;padding:1rem 1.2rem;text-align:left;font-size:1.1rem;font-weight:600;cursor:pointer;background:var(--panel);box-shadow:inset 0 0 0 2px var(--line);min-height:72px;display:flex;gap:.8rem;align-items:center}
 .opt .k{width:2.2rem;height:2.2rem;border-radius:10px;background:var(--line);display:grid;place-items:center;font-weight:900;flex:none}
-.opt.right{background:#173d34;box-shadow:inset 0 0 0 3px var(--ok)}
-.opt.wrong{background:#43202a;box-shadow:inset 0 0 0 3px var(--bad)}
-.reveal{margin-top:1.2rem;padding:1.2rem;border-radius:18px;background:#1d1226;border-left:6px solid var(--yel)}
+.opt.right{background:#2e2800;box-shadow:inset 0 0 0 3px var(--ok)}
+.opt.wrong{background:#222222;box-shadow:inset 0 0 0 3px var(--bad);opacity:.7}
+.reveal{margin-top:1.2rem;padding:1.2rem;border-radius:18px;background:#0a0a0a;border-left:6px solid var(--yel)}
 .board{display:flex;gap:.6rem;flex-wrap:wrap;margin:1rem 0}
 .board .chip{font-size:1.05rem}
 .board .pts{color:var(--yel)}
@@ -65,16 +65,16 @@ label{display:block;font-weight:600;color:var(--mute);margin-bottom:.3rem;font-s
 .who button.on{box-shadow:inset 0 0 0 3px var(--yel)}
 .role{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:.8rem;align-items:center;padding:.8rem 1rem;background:var(--panel);border-radius:16px}
 @media(max-width:600px){.role{grid-template-columns:minmax(0,1fr)}}
-.plan{background:var(--ink);color:#1d1226;border-radius:22px;padding:clamp(1.2rem,3vw,2.4rem)}
-.plan h2{color:#1d1226}
+.plan{background:var(--ink);color:#0a0a0a;border-radius:22px;padding:clamp(1.2rem,3vw,2.4rem)}
+.plan h2{color:#0a0a0a}
 .plan .sec{border-top:2px solid #1d122622;padding:.9rem 0}
-.plan .lbl{font-size:.8rem;font-weight:700;color:#6b5a7d}
-.plan .blank{color:#9a8aac;font-style:italic}
+.plan .lbl{font-size:.8rem;font-weight:700;color:#5c5c5c}
+.plan .blank{color:#8a8a8a;font-style:italic}
 .plan .two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));gap:.6rem 1.5rem}
 .big{font-size:clamp(3rem,7vw,6rem);font-weight:900;color:var(--yel);line-height:1}
 .muted{color:var(--mute)}
 .note{font-size:.8rem;color:var(--mute)}
-.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--yel);color:#1d1226;padding:.7rem 1.3rem;border-radius:99px;font-weight:800;opacity:0;transition:opacity .3s;pointer-events:none}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--yel);color:#0a0a0a;padding:.7rem 1.3rem;border-radius:99px;font-weight:800;opacity:0;transition:opacity .3s;pointer-events:none}
 .toast.on{opacity:1}
 .pop{animation:pop .4s}
 @keyframes pop{0%{transform:scale(.9)}60%{transform:scale(1.05)}100%{transform:scale(1)}}
@@ -91,7 +91,7 @@ label{display:block;font-weight:600;color:var(--mute);margin-bottom:.3rem;font-s
 <div class="toast" id="toast"></div>
 <script>
 {
-const COLORS=['#ffd23f','#4fd1a5','#ff8fb1','#7cc7ff','#ffa45c','#c6a4ff','#b6e36b','#ff6f6f'];
+const COLORS=['#ffd400','#c8c8c8','#9e9e9e','#e6e6e6','#ffe14d','#b8b8b8','#ffeb80','#7a7a7a'];
 const BAG=[
  {id:'water',t:'Water',d:'1 gallon per person, per day, for 3+ days',p:15},
  {id:'food',t:'Non-perishable food',d:'3-day supply + manual can opener',p:10},
@@ -132,7 +132,7 @@ const ROLES=[
 ];
 // Missions for ages 15+. "tip" explains the answer. {N} = emergency number.
 const MISSIONS=[
- {id:'power',t:'Grid down',s:'A multi-day power outage',c:'#ffd23f',qs:[
+ {id:'power',t:'Grid down',s:'A multi-day power outage',c:'#ffd400',qs:[
   {q:'The power has been out for 5 hours. Your fridge thermometer reads 46°F. What do you do with the milk, leftovers and raw meat?',o:['Keep them, the fridge is still cool','Throw them out','Cook them all now and refreeze','Keep them if they smell fine'],a:1,tip:'Perishables above 40°F for more than 2 hours should be thrown out. Smell is not a reliable test. A closed fridge stays cold about 4 hours.'},
   {q:'A full freezer kept closed holds food safely frozen for about how long without power?',o:['6 hours','12 hours','48 hours','1 week'],a:2,tip:'About 48 hours full, about 24 hours half full. Grouping items together and keeping the door shut extends it.'},
   {q:'How far from the house should a portable generator run, at minimum?',o:['In the garage with the door open','5 feet from a window','10 feet from the back door','20 feet from windows, doors and vents'],a:3,tip:'CDC guidance is at least 20 feet away, with the exhaust pointed away from the house. Garages and porches still trap carbon monoxide.'},
@@ -141,7 +141,7 @@ const MISSIONS=[
   {q:'How much water should a family of four store for the recommended 3-day minimum?',o:['4 gallons','8 gallons','12 gallons','20 gallons'],a:2,tip:'1 gallon per person per day: 4 people × 3 days = 12 gallons. Many agencies now suggest 2 weeks when you can.'},
   {q:'You need to disinfect a gallon of clear water with regular unscented bleach (6%). How much, and how long do you wait?',o:['1 capful, drink right away','About 8 drops, wait 30 minutes','Half a cup, wait 5 minutes','2 drops, wait 1 minute'],a:1,tip:'About 8 drops (1/8 teaspoon) per gallon, stir, wait 30 minutes. It should smell faintly of chlorine. Use plain, unscented bleach only.'}
  ]},
- {id:'cyber',t:'Scams & hacks',s:'Fraud, phishing and protecting your money',c:'#7cc7ff',qs:[
+ {id:'cyber',t:'Scams & hacks',s:'Fraud, phishing and protecting your money',c:'#e6e6e6',qs:[
   {q:'Caller ID shows your bank\'s real number. The caller asks you to "verify" yourself by reading back the code they just texted you. What\'s happening?',o:['Normal bank security','Likely a scam: caller ID can be faked and that code logs them into your account','Fine as long as they knew your name','Only a problem if they ask for your PIN'],a:1,tip:'Hang up and call the number on the back of your card. A one-time code is for you to type in, never to read to anyone.'},
   {q:'What is the strongest protection against someone opening new credit cards or loans in your name?',o:['Credit monitoring','Changing all your passwords','A credit freeze at Equifax, Experian and TransUnion','Closing your old cards'],a:2,tip:'A freeze is free and blocks new accounts until you lift it. Monitoring only tells you after it happens. Teens can be frozen too, through a parent.'},
   {q:'Which kind of two-step login is hardest for phishers to beat?',o:['Codes by text message','Codes by email','Security questions','A passkey or hardware security key'],a:3,tip:'Passkeys only work on the real site, so a fake login page can\'t capture them. Text codes can be phished or stolen with a SIM swap.'},
@@ -150,7 +150,7 @@ const MISSIONS=[
   {q:'You clicked a phishing link and typed your email password. What first?',o:['Wait and see if anything happens','Delete the email','Change that password from a trusted device, change it anywhere you reused it, and sign out other sessions','Run a virus scan only'],a:2,tip:'Email is the master key to every reset link. Turn on two-step login, and check for forwarding rules the attacker may have added.'},
   {q:'A payment app transfer to a "seller" turns out to be a scam. Why is it so hard to get the money back?',o:['It isn\'t, apps always refund','Transfers you authorized usually aren\'t covered like card fraud','The bank keeps the money','You have to wait 90 days'],a:1,tip:'Use a credit card for purchases from strangers. Only send app payments to people you know in person.'}
  ]},
- {id:'fire',t:'Fire escape',s:'Home fires and getting out',c:'#ff6a1a',qs:[
+ {id:'fire',t:'Fire escape',s:'Home fires and getting out',c:'#ffd400',qs:[
   {q:'After a smoke alarm sounds, how long might you have to get out of a modern home?',o:['As little as 2 minutes','About 10 minutes','About 15 minutes','Half an hour'],a:0,tip:'Modern furniture burns fast. That\'s why you plan two ways out of every room and practice the drill.'},
   {q:'What causes most deaths in house fires?',o:['Burns','Smoke and toxic gases','Falling debris','Jumping from windows'],a:1,tip:'Smoke can knock you out in a few breaths. Stay low, where the air is cleaner, and get out.'},
   {q:'A pan of oil catches fire on the stove. What do you do?',o:['Throw water on it','Carry the pan outside','Slide a lid over it and turn off the heat','Fan it to cool it down'],a:2,tip:'Water makes burning oil explode outward. Smother it with a lid or baking sheet and leave it covered until it cools.'},
@@ -159,7 +159,7 @@ const MISSIONS=[
   {q:'Where should smoke alarms be installed?',o:['Only in the kitchen','One per floor, near the stairs','Inside every bedroom, outside each sleeping area, and on every level','Only in the hallway'],a:2,tip:'Interconnected alarms are best, so one going off sets them all off. Replace each alarm every 10 years.'},
   {q:'Why do fire safety researchers say to sleep with your bedroom door closed?',o:['It\'s quieter','A closed door can keep smoke, heat and fire out of the room for longer','It locks out intruders','It saves on heating'],a:1,tip:'Tests show a closed door can keep a bedroom hundreds of degrees cooler. "Close before you doze."'}
  ]},
- {id:'storm',t:'Severe weather',s:'Tornadoes, floods, hurricanes, heat',c:'#4fd1a5',qs:[
+ {id:'storm',t:'Severe weather',s:'Tornadoes, floods, hurricanes, heat',c:'#c8c8c8',qs:[
   {q:'What\'s the difference between a tornado watch and a tornado warning?',o:['They mean the same thing','A watch means conditions are right for one, a warning means one is sighted or on radar, so take shelter now','A warning is less serious','A watch means a tornado has touched down'],a:1,tip:'Watch = be ready. Warning = act now. Turn on emergency alerts on every phone.'},
   {q:'You\'re on the highway as a tornado approaches. Which is the WORST choice?',o:['Driving away at right angles to its path if the road is clear','Getting into a ditch lower than the road','Sheltering under a highway overpass','Staying buckled in with your head below the windows'],a:2,tip:'Overpasses funnel wind and debris, making it faster and deadlier. Going lower than the road is a last resort that beats it.'},
   {q:'How deep does moving floodwater need to be to float most cars?',o:['3 inches','About 12 inches','About 3 feet','About 4 feet'],a:1,tip:'About 1 foot floats most cars, 2 feet carries away SUVs and trucks, and 6 inches can knock a person down. Turn around, don\'t drown.'},
@@ -168,7 +168,7 @@ const MISSIONS=[
   {q:'An earthquake hits while you\'re in bed at night. What should you do?',o:['Run outside','Stand in a doorway','Stay in bed, face down, and cover your head and neck with a pillow','Go down the stairs'],a:2,tip:'Most injuries come from falling objects and broken glass you\'d walk through in the dark. The doorway idea is outdated.'},
   {q:'On a hot day someone is confused and has hot, red skin. They may have stopped sweating. What is it, and what do you do?',o:['Heat cramps: stretch it out','Heat exhaustion: rest a bit','Heat stroke: call {N} and cool them fast','Dehydration: give coffee'],a:2,tip:'Heat stroke is life-threatening. Cool them with cold water, ice packs on the neck, armpits and groin, and shade. Heavy sweating with cool, clammy skin is heat exhaustion.'}
  ]},
- {id:'danger',t:'Personal safety',s:'Active threats, weapons, being followed',c:'#ff8fb1',qs:[
+ {id:'danger',t:'Personal safety',s:'Active threats, weapons, being followed',c:'#9e9e9e',qs:[
   {q:'Federal guidance for an active attacker in a public place, in order of priority:',o:['Hide, call, wait','Run, hide, fight','Fight, run, hide','Freeze, call, run'],a:1,tip:'Get out if there\'s a safe path, and leave your belongings. If you can\'t, hide, lock or barricade, and silence your phone. Fight only as a last resort.'},
   {q:'Police arrive at an active attack scene. What should you do?',o:['Run toward them for help','Point out the attacker with your phone in hand','Keep your hands empty and visible, follow commands, and don\'t make sudden moves','Ask them to take you to your car'],a:2,tip:'Officers don\'t know yet who\'s who. Their first job is stopping the threat, not helping the wounded.'},
   {q:'What is the safest way to store a firearm at home?',o:['Loaded, in a nightstand','Unloaded, on a high shelf','Unloaded, locked, with ammunition locked separately','Hidden in a closet'],a:2,tip:'Kids and teens find hidden guns. Locked storage also prevents theft and lowers the risk of suicide in the home.'},
@@ -177,7 +177,7 @@ const MISSIONS=[
   {q:'A car seems to be following you as you drive. Best move?',o:['Drive home quickly','Pull over and confront them','Don\'t go home. Drive to a police station or a busy public place and call {N}','Speed up and lose them'],a:2,tip:'Make a few turns to confirm it. Never lead someone to where you live.'},
   {q:'When is the safest time to post vacation photos with your location?',o:['Live, as it happens','The night before you leave','After you\'re back home','Whenever, if your account is private'],a:2,tip:'Live posts tell people your home is empty. Private accounts still have followers you barely know.'}
  ]},
- {id:'medical',t:'Someone is hurt',s:'CPR, strokes, overdoses, first aid',c:'#c6a4ff',qs:[
+ {id:'medical',t:'Someone is hurt',s:'CPR, strokes, overdoses, first aid',c:'#b8b8b8',qs:[
   {q:'An adult collapses and isn\'t breathing normally. After calling {N}, how do you do hands-only CPR?',o:['Push 1 inch deep, once per second','Push at least 2 inches deep, 100–120 times a minute, in the center of the chest','Pat their back firmly','Give 2 breaths every 10 seconds only'],a:1,tip:'That\'s about the beat of "Stayin\' Alive." Let the chest come all the way back up between pushes. Use an AED as soon as one arrives.'},
   {q:'A relative\'s face droops on one side and their speech is slurred. Besides calling {N}, what\'s the most important detail to note?',o:['What they ate','The time the symptoms started','Their blood type','Their weight'],a:1,tip:'Stroke treatments only work within a limited window from when symptoms began. Remember BE FAST: Balance, Eyes, Face, Arms, Speech, Time.'},
   {q:'Someone has crushing chest pain spreading to the arm and jaw. What should you do?',o:['Drive them to the hospital yourself','Call {N}, and have them chew an aspirin if they aren\'t allergic','Have them lie down and sleep it off','Give them water and wait an hour'],a:1,tip:'Paramedics start treatment on the way, so don\'t drive. Women often have different symptoms: shortness of breath, nausea, back or jaw pain.'},
@@ -186,7 +186,7 @@ const MISSIONS=[
   {q:'Which burn needs the ER, not just home care?',o:['A small red burn from a curling iron','A sunburn','A burn bigger than 3 inches, or on the face, hands, feet, groin or a major joint','A burn that hurts a lot but is small'],a:2,tip:'Cool any burn under running water for 10–20 minutes. No ice or butter. Deep burns can look white or charred and may not hurt.'},
   {q:'A public place has an AED but nobody there is trained. Should you use it?',o:['No, only medics can','Yes. It gives spoken instructions and only shocks if needed','Only if the person is awake','Only after 20 minutes of CPR'],a:1,tip:'Turn it on and follow the voice. Every minute without CPR and defibrillation sharply lowers the chance of survival.'}
  ]}
- ,{id:'fireskill',k:'skill',t:'Fire craft',s:'Building and controlling a fire outdoors',c:'#ffa45c',qs:[
+ ,{id:'fireskill',k:'skill',t:'Fire craft',s:'Building and controlling a fire outdoors',c:'#ffe14d',qs:[
   {q:'Smothering a fire with dirt puts it out by removing which side of the fire triangle?',o:['Heat','Fuel','Oxygen','Smoke'],a:2,tip:'Fire needs heat, fuel and oxygen. Water mainly removes heat, and dirt or a lid cuts off oxygen.'},
   {q:'Which tinder catches a ferro rod spark most easily?',o:['Green leaves','A pine cone','Cotton balls rubbed with petroleum jelly','A thick dry stick'],a:2,tip:'Fluffy, fine, dry material catches sparks. Petroleum jelly cotton burns for minutes, even when damp. Birch bark is a good natural option.'},
   {q:'You lit the tinder and stacked big logs on it, but the fire keeps dying. Why?',o:['Logs need to be green','Not enough kindling in between, and it\'s packed too tight for air','Too much oxygen','The tinder was too dry'],a:1,tip:'Build up in stages: tinder, then pencil-thin kindling, then thumb-size sticks, then fuel. Leave gaps for air.'},
@@ -195,7 +195,7 @@ const MISSIONS=[
   {q:'Why should you never use gasoline to start a campfire?',o:['It smells bad','Its vapor can ignite in a fireball far beyond the fire pit','It burns too slowly','It\'s too expensive'],a:1,tip:'Gasoline vapor spreads and explodes. Use proper tinder or a commercial fire starter, and keep fuel cans far away.'},
   {q:'How do you know a campfire is truly out?',o:['There are no flames','It has stopped smoking','You\'ve drowned it, stirred the ashes, and everything is cool to the touch','You covered it with dirt'],a:2,tip:'Embers can smolder under dirt for hours and reignite. Drown, stir, feel. If it\'s too hot to touch, it\'s too hot to leave.'}
  ]},
- {id:'shelter',k:'skill',t:'Wilderness survival',s:'Shelter, water, navigation, signaling',c:'#b6e36b',qs:[
+ {id:'shelter',k:'skill',t:'Wilderness survival',s:'Shelter, water, navigation, signaling',c:'#ffeb80',qs:[
   {q:'You\'re stranded outdoors in cold, wet weather and nobody is hurt. What\'s your first priority?',o:['Finding food','Finding water','Shelter and staying warm and dry','Walking out'],a:2,tip:'The "rule of 3s": about 3 hours without shelter in harsh weather, 3 days without water, 3 weeks without food. Hypothermia is the fastest threat.'},
   {q:'Someone has been cold for hours. They suddenly stop shivering and seem confused. What does that mean?',o:['They\'ve warmed up','Hypothermia is getting worse and is now severe','They\'re just tired','It\'s a good sign'],a:1,tip:'Shivering stops when the body runs out of energy to make heat. Handle them gently, get them dry and insulated, and get help.'},
   {q:'In a survival shelter, where do you lose the most body heat?',o:['Through the roof','To the cold ground underneath you','Through your hands','Through the shelter\'s opening'],a:1,tip:'The ground pulls heat out of you by direct contact. Pile several inches of dry leaves or boughs underneath you before you worry about the roof.'},
@@ -261,21 +261,21 @@ start(){return `<div class="wrap hero">
   <p class="note" style="margin-top:1rem">Made for US families. Works with a mouse, touch, or a keyboard/TV remote (arrows + Enter). About 20–30 minutes.</p>
  </div>
  <svg viewBox="0 0 520 400" role="img" aria-label="A family walking from their house along a path to a flag marking their meeting spot">
-  <rect x="0" y="300" width="520" height="100" rx="20" fill="#2e2342"/>
-  <path d="M150 330 C 250 300, 320 370, 440 320" stroke="#ffd23f" stroke-width="10" stroke-dasharray="4 22" stroke-linecap="round" fill="none"/>
-  <polygon points="40,190 140,110 240,190" fill="#ff6a1a"/>
-  <rect x="60" y="188" width="160" height="125" fill="#fff8ef"/>
-  <rect x="122" y="240" width="38" height="73" rx="4" fill="#211830"/>
-  <rect x="78" y="210" width="32" height="30" rx="3" fill="#7cc7ff"/><rect x="172" y="210" width="32" height="30" rx="3" fill="#7cc7ff"/>
-  <rect x="180" y="128" width="20" height="40" fill="#fff8ef"/>
-  <line x1="440" y1="320" x2="440" y2="200" stroke="#fff8ef" stroke-width="6"/>
-  <path d="M443 202 L500 222 L443 244 Z" fill="#ffd23f"/>
-  <text x="440" y="350" text-anchor="middle" fill="#c9bcd9" font-family="Rubik" font-size="16" font-weight="700">meeting spot</text>
-  <g transform="translate(262 262)"><circle cx="0" cy="0" r="13" fill="#ffd23f"/><rect x="-14" y="16" width="28" height="44" rx="12" fill="#ffd23f"/><rect x="10" y="22" width="18" height="24" rx="5" fill="#ff6a1a"/></g>
-  <g transform="translate(310 270)"><circle cx="0" cy="0" r="12" fill="#4fd1a5"/><rect x="-13" y="15" width="26" height="40" rx="11" fill="#4fd1a5"/></g>
-  <g transform="translate(350 290)"><circle cx="0" cy="0" r="9" fill="#ff8fb1"/><rect x="-10" y="11" width="20" height="28" rx="9" fill="#ff8fb1"/></g>
-  <g transform="translate(380 306)"><ellipse cx="0" cy="8" rx="14" ry="8" fill="#ffa45c"/><circle cx="14" cy="0" r="6" fill="#ffa45c"/></g>
-  <circle cx="420" cy="80" r="34" fill="#ffd23f" opacity=".9"/>
+  <rect x="0" y="300" width="520" height="100" rx="20" fill="#1a1a1a"/>
+  <path d="M150 330 C 250 300, 320 370, 440 320" stroke="#ffd400" stroke-width="10" stroke-dasharray="4 22" stroke-linecap="round" fill="none"/>
+  <polygon points="40,190 140,110 240,190" fill="#ffd400"/>
+  <rect x="60" y="188" width="160" height="125" fill="#f5f5f2"/>
+  <rect x="122" y="240" width="38" height="73" rx="4" fill="#0b0b0b"/>
+  <rect x="78" y="210" width="32" height="30" rx="3" fill="#e6e6e6"/><rect x="172" y="210" width="32" height="30" rx="3" fill="#e6e6e6"/>
+  <rect x="180" y="128" width="20" height="40" fill="#f5f5f2"/>
+  <line x1="440" y1="320" x2="440" y2="200" stroke="#f5f5f2" stroke-width="6"/>
+  <path d="M443 202 L500 222 L443 244 Z" fill="#ffd400"/>
+  <text x="440" y="350" text-anchor="middle" fill="#a3a3a3" font-family="Rubik" font-size="16" font-weight="700">meeting spot</text>
+  <g transform="translate(262 262)"><circle cx="0" cy="0" r="13" fill="#ffd400"/><rect x="-14" y="16" width="28" height="44" rx="12" fill="#ffd400"/><rect x="10" y="22" width="18" height="24" rx="5" fill="#ffd400"/></g>
+  <g transform="translate(310 270)"><circle cx="0" cy="0" r="12" fill="#c8c8c8"/><rect x="-13" y="15" width="26" height="40" rx="11" fill="#c8c8c8"/></g>
+  <g transform="translate(350 290)"><circle cx="0" cy="0" r="9" fill="#9e9e9e"/><rect x="-10" y="11" width="20" height="28" rx="9" fill="#9e9e9e"/></g>
+  <g transform="translate(380 306)"><ellipse cx="0" cy="8" rx="14" ry="8" fill="#ffe14d"/><circle cx="14" cy="0" r="6" fill="#ffe14d"/></g>
+  <circle cx="420" cy="80" r="34" fill="#ffd400" opacity=".9"/>
  </svg>
 </div>`},
 
@@ -358,7 +358,7 @@ plan(){const p=S.plan,f=(v,l)=>v?esc(v):`<span class="blank">${l}</span>`;
   <h2>Our family emergency plan</h2>
   <div class="sec"><div class="lbl">Home base</div><b>${f(p.home,'address not added yet')}</b></div>
   <div class="sec"><div class="lbl">Squad</div>${S.players.length?`<div class="two">${S.players.map(x=>`<div><b>${esc(x.n)}</b>: ${x.away?f(x.addr,'address not added'):'home base'}</div>`).join('')}</div>`:'<span class="blank">add family members</span>'}</div>
-  <div class="sec two"><div><div class="lbl">Emergency number</div><b style="font-size:1.6rem">${esc(N())}</b></div><div><div class="lbl">Family code word</div>${p.word?`<button class="btn ghost" data-act="peek" style="color:#1d1226;box-shadow:inset 0 0 0 2px #1d122633">${S.peek?esc(p.word):'Tap to show'}</button>`:'<span class="blank">not picked yet</span>'}</div><div><div class="lbl">Meet outside home</div>${f(p.m1,'not set yet')}</div><div><div class="lbl">Meet outside the neighborhood</div>${f(p.m2,'not set yet')}</div><div><div class="lbl">Far-away helper</div>${f(p.cn,'name')} · ${f(p.cp,'phone')}</div></div>
+  <div class="sec two"><div><div class="lbl">Emergency number</div><b style="font-size:1.6rem">${esc(N())}</b></div><div><div class="lbl">Family code word</div>${p.word?`<button class="btn ghost" data-act="peek" style="color:#0a0a0a;box-shadow:inset 0 0 0 2px #1d122633">${S.peek?esc(p.word):'Tap to show'}</button>`:'<span class="blank">not picked yet</span>'}</div><div><div class="lbl">Meet outside home</div>${f(p.m1,'not set yet')}</div><div><div class="lbl">Meet outside the neighborhood</div>${f(p.m2,'not set yet')}</div><div><div class="lbl">Far-away helper</div>${f(p.cn,'name')} · ${f(p.cp,'phone')}</div></div>
   <div class="sec"><div class="lbl">Jobs</div><div class="two">${roleList}</div></div>
   <div class="sec two"><div><div class="lbl">Medical / need-to-know</div>${f(p.ice,'none listed')}</div><div><div class="lbl">Notes</div>${f(p.notes,'none')}</div></div>
   <div class="sec"><div class="lbl">Rules we all know</div><div class="two"><div>Fire: get out, stay out, go to the spot</div><div>Smoke: crawl low</div><div>Phones busy: send a short text</div><div>Flooded road: turn around</div><div>Found a gun: don't touch, leave, tell</div><div>Strangers and surprise money calls: ask for the code word</div></div></div>
@@ -502,7 +502,7 @@ function phoneView(){
  const tv=tvState,names=Array.isArray(tv?.players)?tv.players.filter(x=>typeof x==='string'):[],q=tv&&tv.q&&typeof tv.q==='object'?tv.q:null;
  let saved='';try{saved=localStorage.getItem('rs-join')||''}catch(e){}
  let h;
- if(!tv)h=`<h2>Join the game</h2><p class="lead">Type the room code shown on the TV.</p><form id="joinF" class="row" style="margin-top:1rem"><input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" value="${esc(saved)}" placeholder="ABCD" style="flex:1;font-size:1.6rem;letter-spacing:.2em;text-transform:uppercase"><button class="btn">Join</button></form>${phoneErr?`<p style="color:var(--bad);margin-top:.8rem">${esc(phoneErr)}</p>`:''}${tvConn&&!tvState&&!phoneErr?'<p class="muted">Connecting…</p>':''}`;
+ if(!tv)h=`<h2>Join the game</h2><p class="lead">Type the room code shown on the TV.</p><form id="joinF" class="row" style="margin-top:1rem"><input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" value="${esc(saved)}" placeholder="ABCD" style="flex:1;font-size:1.6rem;letter-spacing:.2em;text-transform:uppercase"><button class="btn">Join</button></form>${phoneErr?`<p style="color:#c8c8c8;margin-top:.8rem">${esc(phoneErr)}</p>`:''}${tvConn&&!tvState&&!phoneErr?'<p class="muted">Connecting…</p>':''}`;
  else if(!me.name||!names.includes(me.name))h=`<h2>Who are you?</h2><div style="display:grid;gap:.8rem;margin-top:1rem">${names.map((n,i)=>`<button class="opt" data-pick="${i}"><span class="k">${esc(n.trim()[0]||'?').toUpperCase()}</span>${esc(n)}</button>`).join('')||'<p class="muted">Add players on the TV first.</p>'}</div>`;
  else if(!q||typeof q.key!=='string'||!Array.isArray(q.opts))h=`<h2>Hi ${esc(me.name)}!</h2><p class="lead">Look at the TV. Your answer buttons show up here during missions.</p>`;
  else{const mine=me.key===q.key?me.ans:null;
