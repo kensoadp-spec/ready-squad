@@ -79,6 +79,7 @@ label{display:block;font-weight:600;color:var(--mute);margin-bottom:.3rem;font-s
 .pop{animation:pop .4s}
 @keyframes pop{0%{transform:scale(.9)}60%{transform:scale(1.05)}100%{transform:scale(1)}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.opt.mine{box-shadow:inset 0 0 0 3px var(--yel);background:#2e2800}
 .prog{display:flex;gap:4px;margin:.8rem 0 1.4rem}.prog i{flex:1;height:6px;border-radius:9px;background:var(--line)}.prog i.dec{background:#4a4a4a}.prog i.d{background:var(--yel)}.prog i.c{background:var(--ink)}
 .scene{margin-bottom:1rem}.stamp{display:inline-block;font-weight:800;color:#0a0a0a;background:var(--yel);padding:.25rem .8rem;border-radius:8px;font-size:.95rem}
 .say{font-size:clamp(1.25rem,2vw,1.7rem);line-height:1.35;margin:.8rem 0 0;max-width:46ch;color:var(--ink)}
@@ -292,7 +293,7 @@ const STORIES=[
  {id:'shelter',k:'skill',t:'Wilderness survival',hook:'Rapid-fire trivia: shelter, water, navigation, signaling.',beats:[0,1,2,3,4,5,6].map(i=>({t:'Round '+(i+1),say:'',q:i}))}
 ];
 
-const blank=()=>({screen:'start',players:[],plan:{home:'',m1:'',m2:'',cn:'',cp:'',ice:'',notes:'',word:''},bag:{},home:{},roles:{},play:{s:null,b:0,pick:null,who:0,right:0,got:[],scored:null,added:[]},missions:{}});
+const blank=()=>({screen:'start',players:[],plan:{home:'',m1:'',m2:'',cn:'',cp:'',ice:'',notes:'',word:''},bag:{},home:{},roles:{},play:{s:null,b:0,pick:null,who:0,right:0,got:[],scored:null,added:[],revealed:false,res:[],sp:{}},missions:{}});
 let S;
 const K='ready-squad-v1';
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
@@ -395,15 +396,16 @@ hub(){
 
 play(){
  const st=story(),b=beat(),P=S.play;if(!st||!b)return V.hub();
- const total=st.beats.length,Q=curQ(),done=P.pick!==null;
+ const total=st.beats.length,Q=curQ(),done=!!P.revealed,ans=Q?collect():{};
  const prog=`<div class="prog">${st.beats.map((x,i)=>`<i class="${i<P.b?'d':i===P.b?'c':''} ${x.d?'dec':''}"></i>`).join('')}</div>`;
  let body='';
  if(Q){
-  body=`${S.players.length>1?`<div class="who">${S.players.map((p,i)=>`<button class="${P.who===i?'on':''}" data-act="who" data-i="${i}">${dot(p)}${esc(p.n)}</button>`).join('')}</div>`:''}
+  const multi=phones().length>0;
+  body=`${S.players.length>1?`<p class="muted" style="margin:.2rem 0 .4rem">${multi?'Answering on this screen:':'Whose turn?'}</p><div class="who">${S.players.map((p,i)=>`<button class="${P.who===i?'on':''}" data-act="who" data-i="${i}">${dot(p)}${esc(p.n)}</button>`).join('')}</div>`:''}
   <p class="q">${esc(fill(Q.q))}</p>
-  <div class="opts">${Q.o.map((o,i)=>`<button class="opt ${done&&i===Q.a?'right':''} ${done&&i===P.pick&&i!==Q.a?'wrong':''}" data-act="ans" data-i="${i}" ${done?'disabled':''}><span class="k">${'ABCD'[i]}</span>${esc(fill(o))}</button>`).join('')}</div>
-  ${!done&&phones().length?`<div class="card" style="margin-top:1rem"><div class="row" style="justify-content:space-between"><div><b>Phone answers</b> <span class="muted">${phones().map(f=>`${esc(f.name)} ${f.key===qkey()&&typeof f.ans==='number'?'✓':'…'}`).join(' · ')}</span></div><button class="btn" data-act="reveal">Reveal answer</button></div></div>`:''}
-  ${done?`<div class="reveal pop"><h3>${P.pick===-1?'The answer: '+esc(fill(Q.o[Q.a])):P.pick===Q.a?'Correct! +20':'Not quite. The answer: '+esc(fill(Q.o[Q.a]))}</h3>${P.got&&P.got.length?`<p><b>Got it on their phones:</b> ${P.got.map(esc).join(', ')} (+20 each)</p>`:''}<p>${esc(fill(Q.tip))}</p><button class="btn" data-act="next" id="nextBtn" style="margin-top:.8rem">${P.b+1<total?'Continue →':'Finish →'}</button></div>`:''}`;
+  <div class="opts">${Q.o.map((o,i)=>`<button class="opt ${done?(i===Q.a?'right':i===P.pick?'wrong':''):(i===P.pick?'mine':'')}" data-act="ans" data-i="${i}" ${done?'disabled':''}><span class="k">${'ABCD'[i]}</span>${esc(fill(o))}</button>`).join('')}</div>
+  ${!done?`<div class="card" style="margin-top:1rem"><div class="row" style="justify-content:space-between"><div><b>Locked in</b> <span class="muted">${S.players.map(p=>`${esc(p.n)} ${ans[p.n]?'✓':'…'}`).join(' · ')}</span></div><button class="btn" data-act="reveal" id="revBtn">Reveal answer</button></div><p class="note" style="margin:.4rem 0 0">Answers stay hidden until you reveal. Everyone can change theirs until then.</p></div>`:''}
+  ${done?`<div class="reveal pop"><h3>The answer: ${esc(fill(Q.o[Q.a]))}</h3><div class="board" style="margin:.6rem 0">${(P.res||[]).map(r=>`<span class="chip" style="padding-left:.9rem">${esc(r.n)} <span class="pts">${r.none?'no answer':r.ok?'+'+r.pts+(r.fast?' fastest':''):'✗'}</span></span>`).join('')}</div><p>${esc(fill(Q.tip))}</p><button class="btn" data-act="next" id="nextBtn" style="margin-top:.8rem">${P.b+1<total?'Continue →':'Finish →'}</button></div>`:''}`;
  } else body=decision(b.d,P.b+1<total);
  return `<div class="wrap play">
  <div class="row" style="justify-content:space-between"><h3 style="color:var(--yel)">${esc(st.t)}</h3><span class="muted">${P.b+1} / ${total}</span></div>
@@ -417,7 +419,7 @@ recap(){
  const st=story(),m=mission(st),P=S.play;
  return `<div class="wrap" style="max-width:1000px">
  <h3 style="color:var(--yel)">${esc(st.t)} · complete</h3>
- <h2 style="margin-top:.4rem">${P.right}/${m.qs.length} right as a family</h2>
+ ${(()=>{const r=Object.entries(P.sp||{}).sort((a,b)=>b[1]-a[1]);return r.length?`<h2 style="margin-top:.4rem">${esc(r[0][0])} wins this one with ${r[0][1]} points</h2><div class="board">${r.map(([n,v],k)=>`<span class="chip" style="padding-left:.9rem">${k+1}. ${esc(n)} <span class="pts">${v}</span></span>`).join('')}</div>`:`<h2 style="margin-top:.4rem">${P.right}/${m.qs.length} questions answered right</h2>`})()}
  ${P.added.length?`<div class="card" style="margin-top:1.4rem"><b>Added to your plan tonight</b><div class="grid" style="margin-top:.8rem">${P.added.map(a=>`<div class="item on" style="cursor:default"><span class="ck">✓</span><span>${esc(a)}</span></div>`).join('')}</div></div>`:''}
  ${board()}
  <p class="muted">Your plan is ${score()}% complete. Next family check-in: around ${addMonths(today(),3)}.</p>
@@ -475,8 +477,8 @@ const go=k=>{S.screen=k;render(k==='roster'?'pname':null)};
 function advance(){
  const P=S.play,st=story(),b=beat();
  if(b&&b.d){const l=decLabel(b.d);if(l&&!P.added.includes(l)){P.added.push(l);toast('Added to your plan ✓')}}
- P.pick=null;P.got=[];
- if(b&&b.q!==undefined&&S.players.length)P.who=(P.who+1)%S.players.length;
+ P.pick=null;P.got=[];P.revealed=false;P.res=[];
+ if(b&&b.q!==undefined&&S.players.length&&!phones().length)P.who=(P.who+1)%S.players.length;
  P.b++;
  if(P.b>=st.beats.length){S.missions[st.id]={date:today(),score:P.right};S.screen='recap';render('recapNext');return}
  const nb=beat();render(nb.d?(nb.d.k==='text'||nb.d.k==='contact'?'dv':'nextBtn'):null);
@@ -490,10 +492,13 @@ document.addEventListener('click',e=>{
  if(a==='arm'){const d=b.dataset.do;if(b.dataset.armed){if(d==='reset'){S=blank();toast('Started over');go('roster')}else{S.players.forEach(p=>p.pts=0);S.missions={};toast('Scores reset');render(null,true)}}else{b.dataset.armed=1;const t=b.textContent;b.textContent='Tap again to confirm';b.style.boxShadow='inset 0 0 0 2px var(--yel)';setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent=t;b.style.boxShadow=''}},3500)}}
  if(a==='reset'){S=blank();go('roster')}
  if(a==='delP'){S.players.splice(i,1);S.roles={};render()}
- if(a==='begin'){Object.assign(P,{s:b.dataset.id,b:0,pick:null,right:0,got:[],scored:null,added:[],who:0});S.screen='play';render(beat().d?'nextBtn':null)}
+ if(a==='begin'){Object.assign(P,{s:b.dataset.id,b:0,pick:null,right:0,got:[],scored:null,added:[],who:0,revealed:false,res:[],sp:{}});S.screen='play';render(beat().d?'nextBtn':null)}
  if(a==='who'){P.who=i;render(null,true)}
- if(a==='ans'){const Q=curQ();if(!Q||P.pick!==null)return;P.pick=i;if(i===Q.a){P.right++;if(S.players[P.who])pts(P.who,20)}scorePhones();render('nextBtn',true)}
- if(a==='reveal'){const Q=curQ();if(!Q)return;P.pick=-1;scorePhones();if(P.got.length)P.right++;render('nextBtn',true)}
+ if(a==='ans'){const Q=curQ();if(!Q||P.revealed)return;P.pick=i;P.pickAt=Date.now();render(null,true)}
+ if(a==='reveal'){const Q=curQ();if(!Q||P.revealed)return;const an=collect();
+  const right=Object.entries(an).filter(([n,v])=>v.ans===Q.a).sort((x,y)=>x[1].t-y[1].t);P.sp=P.sp||{};
+  P.res=S.players.map(p=>{const v=an[p.n];if(!v)return {n:p.n,none:1};const ok=v.ans===Q.a,fast=ok&&right.length>1&&right[0][0]===p.n,g=ok?20+(fast?10:0):0;if(g){p.pts=(p.pts||0)+g;P.sp[p.n]=(P.sp[p.n]||0)+g}return {n:p.n,ok,pts:g,fast}});
+  if(right.length)P.right++;P.revealed=true;render('nextBtn',true)}
  if(a==='next')advance();
  if(a==='role'){const v=b.dataset.v;S.roles[b.dataset.r]=v==='na'?'na':+v;render('nextBtn',true)}
  if(a==='tog'){const o=S[b.dataset.k],id=b.dataset.id;o[id]=!o[id];render(null,true);const nb=app.querySelector(`[data-id="${id}"]`);nb&&nb.focus({preventScroll:true})}
@@ -544,9 +549,13 @@ const clean=x=>typeof x==='string'?x.slice(0,300):'';
 function qkey(){return S&&S.screen==='play'&&curQ()?S.play.s+'-'+S.play.b:null}
 function tvPayload(){
  const k=qkey(),Q=k?curQ():null,P=S.play;
- return {role:'tv',players:S.players.map(p=>p.n),scores:S.players.map(p=>p.pts||0),q:Q?{key:k,text:fill(Q.q),opts:Q.o.map(fill),revealed:P.pick!==null,a:P.pick!==null?Q.a:null,mission:story().t,say:beat().say||''}:null};
+ return {role:'tv',players:S.players.map(p=>p.n),scores:S.players.map(p=>p.pts||0),q:Q?{key:k,text:fill(Q.q),opts:Q.o.map(fill),revealed:!!P.revealed,a:P.revealed?Q.a:null,tip:P.revealed?fill(Q.tip):'',res:P.revealed?P.res:null,mission:story().t,say:beat().say||''}:null,d:S.screen==='play'&&beat()&&beat().d?{mission:story().t,say:beat().say||'',p:beat().d.p||'Decide together.'}:null};
 }
 function pushTV(){if(PHONE||!conns.size)return;const d=tvPayload();for(const c of conns.values())try{c.send(d)}catch(e){}}
+function collect(){const k=qkey(),out={},P=S.play;if(!k)return out;
+ for(const f of phones()){if(f.key===k&&typeof f.ans==='number'&&!out[f.name])out[f.name]={ans:f.ans,t:f.t||0}}
+ const w=S.players[P.who];if(w&&P.pick!=null&&P.pick>=0&&!out[w.n])out[w.n]={ans:P.pick,t:P.pickAt||0};
+ return out}
 function scorePhones(){
  const P=S.play,Q=curQ(),k=qkey();P.got=[];
  if(!Q||!k||P.scored===k)return;P.scored=k;
@@ -575,7 +584,7 @@ function hostRoom(){
  peer.on('disconnected',()=>{try{peer.reconnect()}catch(e){}});
  peer.on('connection',c=>{
   c.on('open',()=>{conns.set(c.peer,c);try{c.send(tvPayload())}catch(e){}});
-  c.on('data',d=>{if(d&&typeof d==='object'&&d.role==='phone'){phoneMap.set(c.peer,{name:clean(d.name)||null,key:clean(d.key)||null,ans:Number.isInteger(d.ans)&&d.ans>=0&&d.ans<4?d.ans:null});refreshTV()}});
+  c.on('data',d=>{if(d&&typeof d==='object'&&d.role==='phone'){const pv=phoneMap.get(c.peer),nk=clean(d.key)||null,na=Number.isInteger(d.ans)&&d.ans>=0&&d.ans<4?d.ans:null;if(S&&S.play.revealed&&nk===qkey())return;phoneMap.set(c.peer,{name:clean(d.name)||null,key:nk,ans:na,t:pv&&pv.key===nk&&pv.ans===na?pv.t:Date.now()});refreshTV()}});
   c.on('close',()=>{conns.delete(c.peer);phoneMap.delete(c.peer);refreshTV()});
  });
 }
@@ -605,10 +614,11 @@ function phoneView(){
  let h;
  if(!tv)h=`<h2>Join the game</h2><p class="lead">Type the room code shown on the TV.</p><form id="joinF" class="row" style="margin-top:1rem"><input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" value="${esc(saved)}" placeholder="ABCD" style="flex:1;font-size:1.6rem;letter-spacing:.2em;text-transform:uppercase"><button class="btn">Join</button></form>${phoneErr?`<p style="color:#c8c8c8;margin-top:.8rem">${esc(phoneErr)}</p>`:''}${tvConn&&!tvState&&!phoneErr?'<p class="muted">Connecting…</p>':''}`;
  else if(!me.name||!names.includes(me.name))h=`<h2>Who are you?</h2><div style="display:grid;gap:.8rem;margin-top:1rem">${names.map((n,i)=>`<button class="opt" data-pick="${i}"><span class="k">${esc(n.trim()[0]||'?').toUpperCase()}</span>${esc(n)}</button>`).join('')||'<p class="muted">Add players on the TV first.</p>'}</div>`;
+ else if(!q&&tv.d&&typeof tv.d==='object')h=`<p class="muted">${esc(tv.d.mission)}</p>${tv.d.say?`<p style="margin:.4rem 0 0">${esc(tv.d.say)}</p>`:''}<div class="decide" style="margin-top:1rem"><div class="tag">Family decision</div><p class="dq" style="margin:0">${esc(tv.d.p)}</p><p class="muted" style="margin-top:.6rem">Talk it out. The TV saves the answer.</p></div>`;
  else if(!q||typeof q.key!=='string'||!Array.isArray(q.opts))h=`<h2>Hi ${esc(me.name)}!</h2><p class="lead">Look at the TV. Your answer buttons show up here during missions.</p>`;
  else{const mine=me.key===q.key?me.ans:null;
   h=`<p class="muted">${esc(q.mission)}</p>${q.say?`<p style="margin:.4rem 0 0">${esc(q.say)}</p>`:''}<p class="q" style="font-size:1.4rem">${esc(q.text)}</p><div style="display:grid;gap:.8rem">${q.opts.slice(0,4).map((o,i)=>{const cls=q.revealed?(i===q.a?'right':i===mine?'wrong':''):(i===mine?'right':'');return `<button class="opt ${cls}" data-ans="${i}" ${q.revealed?'disabled':''}><span class="k">${'ABCD'[i]}</span>${esc(o)}</button>`}).join('')}</div>
-  <p class="lead" style="margin-top:1rem">${q.revealed?(mine===null?'Answer was shown on the TV.':mine===q.a?'You got it! +20':'Good try!'):(mine===null?'Tap your answer.':'Locked in! You can still change it.')}</p>`}
+  ${q.revealed?(()=>{const r=Array.isArray(q.res)?q.res.find(x=>x&&x.n===me.name):null;const ok=r&&r.ok;return `<div class="reveal" style="margin-top:1rem"><h3>${!r||r.none?'You didn\'t answer this one':ok?`Correct! +${Number(r.pts)||0}${r.fast?' (fastest)':''}`:'Not quite'}</h3><p><b>Answer:</b> ${esc(q.opts[q.a]??'')}</p>${q.tip?`<p>${esc(q.tip)}</p>`:''}</div>`})():`<p class="lead" style="margin-top:1rem">${mine===null?'Tap your answer. Nobody sees it until the reveal.':'Locked in. You can change it until the reveal.'}</p>`}`}
  app.innerHTML=`<div class="wrap" style="max-width:640px"><b style="color:var(--org)">Ready Squad · phone${me.name?' · '+esc(me.name):''}</b>${tvState&&me.name?myScore(tvState):''}<div style="margin-top:1rem">${h}</div><p style="margin-top:2rem"><a href="#" style="color:var(--mute)">Back to the full game</a></p>${tvConn?`<p><button class="btn ghost" data-leave="1">Use a different code</button></p>`:''}</div>`;
 }
 document.addEventListener('submit',e=>{if(e.target.id!=='joinF')return;e.preventDefault();const c=$('code').value.trim().toUpperCase().replace(/[^A-Z]/g,'');if(c.length===4)joinRoom(c)});
