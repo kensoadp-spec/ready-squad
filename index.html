@@ -557,7 +557,7 @@ function scorePhones(){
 function joinCard(){
  if(!room)return `<div class="card" style="margin-top:1.4rem;border:2px dashed var(--line)"><h3>Play with phones (optional)</h3><p class="muted">Setting up a room code…</p></div>`;
  const n=phones(),url=location.origin+location.pathname;
- return `<div class="card" style="margin-top:1.4rem;border:2px dashed var(--line)"><div class="row" style="justify-content:space-between;align-items:center"><div style="flex:1 1 20rem"><h3>Play with phones (optional)</h3><p class="muted">On each phone, go to <b style="color:var(--ink)">${esc(url.replace(/^https?:\/\//,''))}</b>, tap "Joining on a phone?", and enter the code. No app or account needed.</p><p><b>${n.length} phone${n.length===1?'':'s'} connected</b>${n.length?': '+n.map(f=>esc(f.name)).join(', '):''}</p></div><div style="text-align:center"><div class="muted">Room code</div><div class="big" style="letter-spacing:.08em">${esc(CODE)}</div></div></div></div>`;
+ return `<div class="card" style="margin-top:1.4rem;border:2px dashed var(--line)"><div class="row" style="justify-content:space-between;align-items:center"><div style="flex:1 1 20rem"><h3>Play with phones (optional)</h3><p class="muted">On each phone, go to <b style="color:var(--ink)">${esc(url.replace(/^https?:\/\//,''))}</b>, tap "Joining on a phone?", and enter the code. No app or account needed.</p><p><b>${n.length} phone${n.length===1?'':'s'} connected</b>${n.length?': '+n.map(f=>esc(f.name)).join(', '):''}</p><p class="note" style="margin-top:.4rem">Is this a phone? <a href="#phone" style="color:inherit;font-weight:700">Join a game on the TV instead</a></p></div><div style="text-align:center"><div class="muted">Room code</div><div class="big" style="letter-spacing:.08em">${esc(CODE)}</div></div></div></div>`;
 }
 
 function refreshTV(){
@@ -586,7 +586,7 @@ function joinRoom(code){
  const go=()=>{tvConn=peer.connect(PFX+code,{reliable:true});
   tvConn.on('open',()=>{room=true;try{localStorage.setItem('rs-join',code)}catch(e){};sendMe();phoneView()});
   tvConn.on('data',d=>{if(d&&d.role==='tv'){tvState=d;phoneView()}});
-  tvConn.on('close',()=>{tvState=null;room=null;phoneErr='Lost the TV. Re-enter the code.';phoneView()});};
+  tvConn.on('close',()=>{if(!tvConn)return;tvState=null;room=null;phoneErr='Lost the TV. Re-enter the code.';phoneView()});};
  peer.open?go():peer.on('open',go);
  phoneView();
 }
@@ -602,7 +602,7 @@ function phoneView(){
  else{const mine=me.key===q.key?me.ans:null;
   h=`<p class="muted">${esc(q.mission)}</p>${q.say?`<p style="margin:.4rem 0 0">${esc(q.say)}</p>`:''}<p class="q" style="font-size:1.4rem">${esc(q.text)}</p><div style="display:grid;gap:.8rem">${q.opts.slice(0,4).map((o,i)=>{const cls=q.revealed?(i===q.a?'right':i===mine?'wrong':''):(i===mine?'right':'');return `<button class="opt ${cls}" data-ans="${i}" ${q.revealed?'disabled':''}><span class="k">${'ABCD'[i]}</span>${esc(o)}</button>`}).join('')}</div>
   <p class="lead" style="margin-top:1rem">${q.revealed?(mine===null?'Answer was shown on the TV.':mine===q.a?'You got it! +20':'Good try!'):(mine===null?'Tap your answer.':'Locked in! You can still change it.')}</p>`}
- app.innerHTML=`<div class="wrap" style="max-width:640px"><b style="color:var(--org)">Ready Squad · phone${me.name?' · '+esc(me.name):''}</b><div style="margin-top:1rem">${h}</div><p style="margin-top:2rem"><a href="#" style="color:var(--mute)">Back to the full game</a></p></div>`;
+ app.innerHTML=`<div class="wrap" style="max-width:640px"><b style="color:var(--org)">Ready Squad · phone${me.name?' · '+esc(me.name):''}</b><div style="margin-top:1rem">${h}</div><p style="margin-top:2rem"><a href="#" style="color:var(--mute)">Back to the full game</a></p>${tvConn?`<p><button class="btn ghost" data-leave="1">Use a different code</button></p>`:''}</div>`;
 }
 document.addEventListener('submit',e=>{if(e.target.id!=='joinF')return;e.preventDefault();const c=$('code').value.trim().toUpperCase().replace(/[^A-Z]/g,'');if(c.length===4)joinRoom(c)});
 document.addEventListener('click',e=>{
@@ -612,6 +612,7 @@ document.addEventListener('click',e=>{
  if(an&&tvState&&tvState.q){me.key=tvState.q.key;me.ans=+an.dataset.ans}
  if(pk||an){sendMe();phoneView()}
 });
+document.addEventListener('click',e=>{if(!PHONE||!e.target.closest('[data-leave]'))return;try{tvConn&&tvConn.close()}catch(_){};tvConn=null;tvState=null;me={name:null,key:null,ans:null};phoneErr='';try{localStorage.removeItem('rs-join')}catch(_){};phoneView()},true);
 addEventListener('hashchange',()=>{const was=PHONE;PHONE=location.hash==='#phone';if(PHONE)phoneView();else{if(was&&peer){try{peer.destroy()}catch(e){};peer=null;tvConn=null;tvState=null;room=null}S&&render();if(!peer)hostRoom()}});
 addEventListener('load',()=>{if(!PHONE)hostRoom();else{const m=new URLSearchParams(location.search).get('code');if(m)joinRoom(m.toUpperCase())}});
 

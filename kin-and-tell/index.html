@@ -457,7 +457,7 @@ function pushTV(){if(PHONE||!conns.size)return;const d=payload();for(const c of 
 function joinCard(){
  if(!window.Peer)return '';
  const url=(location.origin+location.pathname).replace(/^https?:\/\//,'');
- return `<div class="box" style="margin-top:1.4rem;border-style:dashed"><div class="row" style="justify-content:space-between"><div style="flex:1 1 20rem"><h3>Phones as voting buttons (optional)</h3><p class="muted">On each phone, go to <b style="color:var(--ink)">${esc(url)}</b>, tap "Joining on a phone?" and enter the code. Phones vote on "who's most likely" cards, send love for great answers, and can ask to skip a card anonymously.</p><p><b>${phoneList().length} connected</b>${phoneList().length?': '+phoneList().map(f=>esc(f.name)).join(', '):''}</p></div><div style="text-align:center"><div class="muted">Room code</div><div class="serif" style="font-size:clamp(3rem,6vw,4.5rem);color:var(--gold2);letter-spacing:.1em;line-height:1">${room?esc(CODE):'…'}</div></div></div></div>`}
+ return `<div class="box" style="margin-top:1.4rem;border-style:dashed"><div class="row" style="justify-content:space-between"><div style="flex:1 1 20rem"><h3>Phones as voting buttons (optional)</h3><p class="muted">On each phone, go to <b style="color:var(--ink)">${esc(url)}</b>, tap "Joining on a phone?" and enter the code. Phones vote on "who's most likely" cards, send love for great answers, and can ask to skip a card anonymously.</p><p><b>${phoneList().length} connected</b>${phoneList().length?': '+phoneList().map(f=>esc(f.name)).join(', '):''}</p><p class="note" style="margin-top:.4rem">Is this a phone? <a href="#phone" style="color:inherit;font-weight:700">Join a game on the TV instead</a></p></div><div style="text-align:center"><div class="muted">Room code</div><div class="serif" style="font-size:clamp(3rem,6vw,4.5rem);color:var(--gold2);letter-spacing:.1em;line-height:1">${room?esc(CODE):'…'}</div></div></div></div>`}
 function refresh(){if(PHONE||!S)return;if(spinning){pending=true;return}
  const a=document.activeElement;if(a&&a.tagName==='INPUT')return;clearTimeout(refresh.t);refresh.t=setTimeout(()=>{if(['play','setup'].includes(S.screen))render(a&&a.id)},120)}
 function host(){
@@ -482,7 +482,7 @@ function join(code){
  const go=()=>{tvConn=peer.connect(PFX+code,{reliable:true});
   tvConn.on('open',()=>{try{localStorage.setItem('kt-join',code)}catch(e){};sendMe();phoneView()});
   tvConn.on('data',d=>{if(d&&d.role==='tv'){tvState=d;if(d.card&&d.card.id!==me.id){me.id=d.card.id;me.vote=null;me.love=false;me.skip=false;sendMe()}phoneView()}});
-  tvConn.on('close',()=>{tvState=null;phErr='Lost the TV. Enter the code again.';phoneView()})};
+  tvConn.on('close',()=>{if(!tvConn)return;tvState=null;phErr='Lost the TV. Enter the code again.';phoneView()})};
  peer.open?go():peer.on('open',go);phoneView();
 }
 function phoneView(){
@@ -496,7 +496,7 @@ function phoneView(){
   h=`<span class="kind">${esc(c.kind)}</span><p class="q" style="font-size:1.8rem;margin-top:.8rem">${esc(c.text)}</p>
   ${v?`<p class="muted">Your vote${me.vote!=null?' is in. Tap another to change it.':':'}</p><div style="display:grid;gap:.6rem">${names.map((n,i)=>`<button class="btn ${me.vote===i?'':'ghost'}" data-vote="${i}">${esc(n)}</button>`).join('')}</div>`
   :`<div style="display:grid;gap:.7rem;margin-top:.6rem"><button class="btn ${me.love?'':'ghost'}" data-love="1">${me.love?'You loved that answer':'Love that answer'}</button><button class="btn ${me.skip?'tan':'ghost'}" data-skip="1">${me.skip?'Skip requested':'Ask to skip this card'}</button></div><p class="note" style="margin-top:.6rem">Skip requests are anonymous. The TV only shows a count.</p>`}`}
- app.innerHTML=`<div class="wrap" style="max-width:560px">${brand}<div style="margin-top:1.4rem">${h}</div><p style="margin-top:2rem"><a href="#" style="color:var(--mute)">Back to the full game</a></p></div>`;
+ app.innerHTML=`<div class="wrap" style="max-width:560px">${brand}<div style="margin-top:1.4rem">${h}</div><p style="margin-top:2rem"><a href="#" style="color:var(--mute)">Back to the full game</a></p>${tvConn?`<p><button class="btn ghost" data-leave="1">Use a different code</button></p>`:''}</div>`;
 }
 document.addEventListener('submit',e=>{if(e.target.id!=='joinF')return;e.preventDefault();const c=$('code').value.trim().toUpperCase().replace(/[^A-Z]/g,'');if(c.length===4)join(c)});
 document.addEventListener('click',e=>{
@@ -507,6 +507,7 @@ document.addEventListener('click',e=>{
  if(t.dataset.skip!==undefined){me.skip=!me.skip}
  sendMe();phoneView();
 });
+document.addEventListener('click',e=>{if(!PHONE||!e.target.closest('[data-leave]'))return;try{tvConn&&tvConn.close()}catch(_){};tvConn=null;tvState=null;me={name:null,id:null,vote:null,love:false,skip:false};phErr='';try{localStorage.removeItem('kt-join')}catch(_){};phoneView()},true);
 addEventListener('hashchange',()=>{const was=PHONE;PHONE=location.hash==='#phone';if(PHONE)phoneView();else{if(was&&peer){try{peer.destroy()}catch(e){};peer=null;tvConn=null;tvState=null}render();if(!peer)host()}});
 addEventListener('load',()=>{if(!PHONE)host()});
 
