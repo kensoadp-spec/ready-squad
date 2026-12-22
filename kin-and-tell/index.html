@@ -327,7 +327,7 @@ start(){return `<div class="wrap hero">
  <div class="wheelbox" aria-hidden="true">${demoWheel()}</div>
 </div>`},
 
-setup(){const P=S.players;return `<div class="top"><span class="t">Kin &amp; Tell</span>${brand}</div><div class="wrap" style="max-width:1150px">
+setup(){const P=S.players;return `<div class="top"><button class="t" data-go="start" style="border:0;background:none;cursor:pointer;padding:0">Kin &amp; Tell</button>${brand}</div><div class="wrap" style="max-width:1150px">
  <h2>Who's at the table?</h2>
  <form id="addP" class="row" style="margin:1.2rem 0"><div style="flex:1 1 16rem"><label for="pn">Name</label><input id="pn" autocomplete="off" placeholder="e.g. Mom, Kensly, Makena"></div><button class="btn" style="align-self:end">Add</button></form>
  <div class="chips">${P.map((p,i)=>`<span class="chip">${av(p,i)}${esc(p.n)}<button class="x" data-act="del" data-i="${i}" aria-label="Remove ${esc(p.n)}">×</button></span>`).join('')||'<span class="muted">Add at least two people.</span>'}</div>
@@ -344,10 +344,10 @@ setup(){const P=S.players;return `<div class="top"><span class="t">Kin &amp; Tel
    <div class="cats" style="margin-top:.6rem">${Object.entries(CATS).map(([k,t])=>`<button class="${S.cats[k]?'on':''}" data-act="cat" data-v="${k}">${t}</button>`).join('')}</div></div>
  </div>
  ${joinCard()}
- <div class="row" style="margin-top:1.8rem;justify-content:space-between"><button class="btn ghost" data-go="start">Back</button>${P.length>=2?'<button class="btn big" data-go="play" id="b2">Spin the wheel →</button>':''}</div>
+ <div class="row" style="margin-top:1.8rem;justify-content:space-between"><div class="row"><button class="btn ghost" data-go="start">Back</button><button class="btn ghost" data-act="arm" data-do="clear">Clear table</button></div>${P.length>=2?'<button class="btn big" data-go="play" id="b2">Spin the wheel →</button>':''}</div>
 </div>`},
 
-play(){const c=S.card,P=S.players;return `<div class="top"><span class="t">Kin &amp; Tell</span>${room?`<span class="phonebar">Phones join with <b>${esc(CODE)}</b> · ${phoneList().length} connected</span>`:''}<div class="row"><button class="btn ghost" data-go="setup">Table</button><button class="btn ghost" data-act="end">End game</button></div></div>
+play(){const c=S.card,P=S.players;return `<div class="top"><button class="t" data-go="start" style="border:0;background:none;cursor:pointer;padding:0">Kin &amp; Tell</button>${room?`<span class="phonebar">Phones join with <b>${esc(CODE)}</b> · ${phoneList().length} connected</span>`:''}<div class="row"><button class="btn ghost" data-go="setup">Table</button><button class="btn ghost" data-act="arm" data-do="restart">Restart</button><button class="btn ghost" data-act="end">End game</button></div></div>
 <div class="wrap game">
  <div>
   <div class="wheelbox"><div class="pointer"></div>${wheelSVG()}<button class="hub" data-act="spin" id="spinBtn" ${spinning?'disabled':''}>${spinning?'…':'SPIN'}</button></div>
@@ -360,7 +360,7 @@ play(){const c=S.card,P=S.players;return `<div class="top"><span class="t">Kin &
 end(){const P=S.players,by=f=>[...P].sort((a,b)=>f(b)-f(a))[0];
  const answered=S.log.filter(l=>l.res==='ans').length,passes=S.log.filter(l=>l.res==='pass').length;
  const top=by(p=>p.ans||0),myst=by(p=>p.pass||0),deep=S.log.filter(l=>l.res==='ans'&&Q[l.q].h===3).length;
- return `<div class="top"><span class="t">Kin &amp; Tell</span>${brand}</div><div class="wrap" style="max-width:1100px">
+ return `<div class="top"><button class="t" data-go="start" style="border:0;background:none;cursor:pointer;padding:0">Kin &amp; Tell</button>${brand}</div><div class="wrap" style="max-width:1100px">
  <h2>That's a wrap</h2><p class="lead">${answered} questions answered tonight${deep?`, ${deep} of them deep ones`:''}.</p>
  <div class="stat">
   <div class="box"><span class="muted">Most open book</span><b>${esc(top?.n||'—')}</b><span class="note">${top?.ans||0} answers</span></div>
@@ -412,6 +412,7 @@ document.addEventListener('click',e=>{
  const g=e.target.closest('[data-go]');if(g){go(g.dataset.go);return}
  const b=e.target.closest('[data-act]');if(!b)return;
  const a=b.dataset.act,v=b.dataset.v,c=S.card;
+ if(a==='arm'){const d=b.dataset.do;if(b.dataset.armed){if(d==='clear'){S=blank();toast('Table cleared');go('setup')}else{S.players.forEach(p=>{p.ans=0;p.pass=0;p.turns=0});S.log=[];S.loves={};S.used=[];S.card=null;S.since={};S.last=null;toast('Fresh game, same table');render('spinBtn')}}else{b.dataset.armed=1;const t=b.textContent;b.textContent='Tap again to confirm';b.style.boxShadow='inset 0 0 0 2px var(--gold)';setTimeout(()=>{if(b.isConnected){delete b.dataset.armed;b.textContent=t;b.style.boxShadow=''}},3500)}}
  if(a==='new'){S=blank();go('setup')}
  if(a==='del'){S.players.splice(+b.dataset.i,1);S.card=null;S.last=null;S.since={};render()}
  if(a==='mode'){S.mode=v;render()}
