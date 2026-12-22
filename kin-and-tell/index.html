@@ -452,7 +452,7 @@ function tally(c){const votes={},out={votes,loves:0,skips:0,voters:0,top:[]};if(
  for(const f of phoneList()){if(f.id!==c.id)continue;if(Number.isInteger(f.vote)&&S.players[f.vote]){votes[f.vote]=(votes[f.vote]||0)+1;out.voters++}if(f.love)out.loves++;if(f.skip)out.skips++}
  const mx=Math.max(0,...Object.values(votes));out.top=mx?Object.keys(votes).filter(k=>votes[k]===mx).map(Number):[];return out}
 function payload(){const c=S.card,ok=S.screen==='play'&&c&&(!c.chooser||c.chosen);
- return {role:'tv',players:S.players.map(p=>p.n),spinning,card:ok?{id:c.id,text:plainText(c),kind:Q[c.q].v?'Table vote':KIND[Q[c.q].k],vote:Q[c.q].v,state:c.state}:null}}
+ return {role:'tv',players:S.players.map(p=>p.n),stats:S.players.map((p,i)=>({a:p.ans||0,l:S.loves[i]||0,p:S.mode==='pass'?Math.max(0,3-(p.pass||0)):null})),spinning,card:ok?{id:c.id,text:plainText(c),kind:Q[c.q].v?'Table vote':KIND[Q[c.q].k],vote:Q[c.q].v,state:c.state}:null}}
 function pushTV(){if(PHONE||!conns.size)return;const d=payload();for(const c of conns.values())try{c.send(d)}catch(e){}}
 function joinCard(){
  if(!window.Peer)return '';
@@ -485,6 +485,13 @@ function join(code){
   tvConn.on('close',()=>{if(!tvConn)return;tvState=null;phErr='Lost the TV. Enter the code again.';phoneView()})};
  peer.open?go():peer.on('open',go);phoneView();
 }
+function myScore(tv){
+ const names=Array.isArray(tv?.players)?tv.players:[],st=Array.isArray(tv?.stats)?tv.stats:[],i=names.indexOf(me.name),m=st[i];
+ if(i<0||!m||typeof m!=='object')return '';
+ const n=x=>Number(x)||0,rank=1+st.filter(o=>n(o&&o.a)>n(m.a)).length;
+ const cell=(l,v)=>`<div><div class="muted" style="font-size:.75rem">${l}</div><b style="font-size:1.6rem;color:var(--gold2);line-height:1.1">${v}</b></div>`;
+ return `<div class="box" style="display:flex;justify-content:space-between;gap:.8rem;margin-top:1rem;border-color:var(--gold);padding:.9rem 1.1rem">${cell('Answered',n(m.a))}${cell('Loves',n(m.l))}${m.p!=null?cell('Passes left',n(m.p)):''}${cell('Rank',`${rank}/${st.length}`)}</div>`;
+}
 function phoneView(){
  const tv=tvState,names=Array.isArray(tv?.players)?tv.players.filter(x=>typeof x==='string'):[],c=tv&&tv.card&&typeof tv.card==='object'?tv.card:null;
  let saved='';try{saved=localStorage.getItem('kt-join')||''}catch(e){}
@@ -496,7 +503,7 @@ function phoneView(){
   h=`<span class="kind">${esc(c.kind)}</span><p class="q" style="font-size:1.8rem;margin-top:.8rem">${esc(c.text)}</p>
   ${v?`<p class="muted">Your vote${me.vote!=null?' is in. Tap another to change it.':':'}</p><div style="display:grid;gap:.6rem">${names.map((n,i)=>`<button class="btn ${me.vote===i?'':'ghost'}" data-vote="${i}">${esc(n)}</button>`).join('')}</div>`
   :`<div style="display:grid;gap:.7rem;margin-top:.6rem"><button class="btn ${me.love?'':'ghost'}" data-love="1">${me.love?'You loved that answer':'Love that answer'}</button><button class="btn ${me.skip?'tan':'ghost'}" data-skip="1">${me.skip?'Skip requested':'Ask to skip this card'}</button></div><p class="note" style="margin-top:.6rem">Skip requests are anonymous. The TV only shows a count.</p>`}`}
- app.innerHTML=`<div class="wrap" style="max-width:560px">${brand}<div style="margin-top:1.4rem">${h}</div><p style="margin-top:2rem"><a href="#" style="color:var(--mute)">Back to the full game</a></p>${tvConn?`<p><button class="btn ghost" data-leave="1">Use a different code</button></p>`:''}</div>`;
+ app.innerHTML=`<div class="wrap" style="max-width:560px">${brand}${tvState&&me.name?myScore(tvState):''}<div style="margin-top:1.4rem">${h}</div><p style="margin-top:2rem"><a href="#" style="color:var(--mute)">Back to the full game</a></p>${tvConn?`<p><button class="btn ghost" data-leave="1">Use a different code</button></p>`:''}</div>`;
 }
 document.addEventListener('submit',e=>{if(e.target.id!=='joinF')return;e.preventDefault();const c=$('code').value.trim().toUpperCase().replace(/[^A-Z]/g,'');if(c.length===4)join(c)});
 document.addEventListener('click',e=>{
