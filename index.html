@@ -564,42 +564,68 @@ function scorePhones(){
   const i=S.players.findIndex(p=>p.n===f.name);if(i>=0&&f.ans===Q.a){pts(i,20);P.got.push(f.name)}}
 }
 function joinCard(){
- if(!room)return `<div class="card" style="margin-top:1.4rem;border:2px dashed var(--line)"><h3>Play with phones (optional)</h3><p class="muted">Setting up a room code…</p></div>`;
+ if(!room)return `<div class="card" id="joinBox" style="margin-top:1.4rem;border:2px dashed var(--line)"><h3>Play with phones (optional)</h3><p class="muted">${CODE?`Opening room <b style="color:var(--yel)">${esc(CODE)}</b>… Phones that were connected will reconnect on their own.`:'Setting up a room code…'}</p></div>`;
  const n=phones(),url=location.origin+location.pathname;
- return `<div class="card" style="margin-top:1.4rem;border:2px dashed var(--line)"><div class="row" style="justify-content:space-between;align-items:center"><div style="flex:1 1 20rem"><h3>Play with phones (optional)</h3><p class="muted">On each phone, go to <b style="color:var(--ink)">${esc(url.replace(/^https?:\/\//,''))}</b>, tap "Joining on a phone?", and enter the code. No app or account needed.</p><p><b>${n.length} phone${n.length===1?'':'s'} connected</b>${n.length?': '+n.map(f=>esc(f.name)).join(', '):''}</p><p class="note" style="margin-top:.4rem">Is this a phone? <a href="#phone" style="color:inherit;font-weight:700">Join a game on the TV instead</a></p></div><div style="text-align:center"><div class="muted">Room code</div><div class="big" style="letter-spacing:.08em">${esc(CODE)}</div></div></div></div>`;
+ return `<div class="card" id="joinBox" style="margin-top:1.4rem;border:2px dashed var(--line)"><div class="row" style="justify-content:space-between;align-items:center"><div style="flex:1 1 20rem"><h3>Play with phones (optional)</h3><p class="muted">On each phone, go to <b style="color:var(--ink)">${esc(url.replace(/^https?:\/\//,''))}</b>, tap "Joining on a phone?", and enter the code. No app or account needed.</p><p><b>${n.length} phone${n.length===1?'':'s'} connected</b>${n.length?': '+n.map(f=>esc(f.name)).join(', '):''}</p><p class="note" style="margin-top:.4rem">Is this a phone? <a href="#phone" style="color:inherit;font-weight:700">Join a game on the TV instead</a></p></div><div style="text-align:center"><div class="muted">Room code</div><div class="big" style="letter-spacing:.08em">${esc(CODE)}</div></div></div></div>`;
 }
 
 function refreshTV(){
  if(PHONE||!S)return;
- const a=document.activeElement;if(a&&(a.tagName==='INPUT'||a.tagName==='SELECT'))return;
+ const a=document.activeElement;if(a&&(a.tagName==='INPUT'||a.tagName==='SELECT')){const jb=$('joinBox');if(jb)jb.outerHTML=joinCard();return}
  clearTimeout(refreshTV.t);refreshTV.t=setTimeout(()=>{if(['play','roster','hub'].includes(S.screen))render(a&&a.id,true)},150);
 }
+let hostTries=0;
 function hostRoom(){
  if(!window.Peer)return;
  try{CODE=localStorage.getItem('rs-code')||''}catch(e){}
  if(!/^[A-Z]{4}$/.test(CODE)){CODE=Array.from({length:4},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.floor(Math.random()*24)]).join('');try{localStorage.setItem('rs-code',CODE)}catch(e){}}
  peer=new Peer(PFX+CODE,PO);
- peer.on('open',()=>{room=true;S&&render(document.activeElement?.id,true)});
- peer.on('error',e=>{if(e.type==='unavailable-id'){try{localStorage.removeItem('rs-code')}catch(_){};peer.destroy();setTimeout(hostRoom,500)}});
- peer.on('disconnected',()=>{try{peer.reconnect()}catch(e){}});
+ peer.on('open',()=>{hostTries=0;room=true;S&&render(document.activeElement?.id,true)});
+ // After a reload or sleep, the server can still be holding this code for up to a minute.
+ // Keep retrying the same code so phones can find the TV again, instead of switching codes.
+ peer.on('error',e=>{if(e.type==='unavailable-id'){room=false;peer.destroy();hostTries++;if(hostTries>25){hostTries=0;try{localStorage.removeItem('rs-code')}catch(_){}}setTimeout(hostRoom,hostTries?3000:500);refreshTV();}});
+ peer.on('disconnected',()=>{setTimeout(()=>{try{if(!peer.destroyed&&peer.disconnected)peer.reconnect()}catch(e){}},1000)});
  peer.on('connection',c=>{
   c.on('open',()=>{conns.set(c.peer,c);try{c.send(tvPayload())}catch(e){}});
   c.on('data',d=>{if(d&&typeof d==='object'&&d.role==='phone'){const pv=phoneMap.get(c.peer),nk=clean(d.key)||null,na=Number.isInteger(d.ans)&&d.ans>=0&&d.ans<4?d.ans:null;if(S&&S.play.revealed&&nk===qkey())return;phoneMap.set(c.peer,{name:clean(d.name)||null,key:nk,ans:na,t:pv&&pv.key===nk&&pv.ans===na?pv.t:Date.now()});refreshTV()}});
   c.on('close',()=>{conns.delete(c.peer);phoneMap.delete(c.peer);refreshTV()});
  });
 }
+let wantCode=null,retryT=null,retries=0,reconnecting=false;
+function phonePeer(){
+ if(peer&&!peer.destroyed)return peer;
+ peer=new Peer(PO);
+ peer.on('error',e=>{
+  if(e.type==='peer-unavailable'&&!tvState&&!retries){phoneErr='No game found with that code. Check the code on the TV.';wantCode=null;tvConn=null;phoneView();return}
+  if(tvConn&&tvConn.open)return; // a hiccup with the matchmaking server; the link to the TV is still fine
+  retry()});
+ peer.on('disconnected',()=>{setTimeout(()=>{try{if(!peer.destroyed&&peer.disconnected)peer.reconnect()}catch(e){}},1000)});
+ return peer;
+}
+function connectTV(code){
+ const p=phonePeer();
+ const go=()=>{if(wantCode!==code)return;
+  if(tvConn){const old=tvConn;tvConn=null;try{old.close()}catch(e){}}
+  const c=p.connect(PFX+code,{reliable:true});tvConn=c;
+  c.on('open',()=>{if(tvConn!==c)return;retries=0;reconnecting=false;phoneErr='';try{localStorage.setItem('rs-join',code)}catch(e){}sendMe();phoneView()});
+  c.on('data',d=>{if(tvConn!==c)return;if(d&&d.role==='tv'){tvState=d;phoneView()}});
+  c.on('close',()=>{if(tvConn!==c)return;tvConn=null;retry()});
+  c.on('error',()=>{if(tvConn!==c)return;tvConn=null;retry()});
+ };
+ p.open?go():p.once('open',go);
+}
+function retry(){
+ if(!wantCode)return;clearTimeout(retryT);retries++;reconnecting=true;
+ if(retries>40){reconnecting=false;wantCode=null;tvState=null;phoneErr='Lost the TV. Check that the game is still open on it, then enter the code again.';phoneView();return}
+ phoneView();retryT=setTimeout(()=>connectTV(wantCode),Math.min(800*retries,4000));
+}
 function joinRoom(code){
  if(!window.Peer){phoneErr='Could not load. Check the internet connection.';phoneView();return}
- phoneErr='';CODE=code;
- if(!peer||peer.destroyed){peer=new Peer(PO);peer.on('error',e=>{phoneErr=e.type==='peer-unavailable'?'No TV found with that code. Check the code on the TV.':'Connection trouble. Try again.';tvConn=null;room=null;phoneView()})}
- const go=()=>{tvConn=peer.connect(PFX+code,{reliable:true});
-  tvConn.on('open',()=>{room=true;try{localStorage.setItem('rs-join',code)}catch(e){};sendMe();phoneView()});
-  tvConn.on('data',d=>{if(d&&d.role==='tv'){tvState=d;phoneView()}});
-  tvConn.on('close',()=>{if(!tvConn)return;tvState=null;room=null;phoneErr='Lost the TV. Re-enter the code.';phoneView()});};
- peer.open?go():peer.on('open',go);
- phoneView();
+ phoneErr='';wantCode=code;retries=0;clearTimeout(retryT);connectTV(code);phoneView();
 }
-const sendMe=()=>{if(tvConn&&tvConn.open)try{tvConn.send({role:'phone',name:me.name,key:me.key,ans:me.ans})}catch(e){}};
+// Phones that slept or switched apps come straight back, keeping their name
+document.addEventListener('visibilitychange',()=>{if(PHONE&&document.visibilityState==='visible'&&wantCode&&!(tvConn&&tvConn.open)){retries=0;connectTV(wantCode)}});
+const sendMe=()=>{try{if(me.name)localStorage.setItem('rs-me',JSON.stringify({code:wantCode,name:me.name}))}catch(e){};if(tvConn&&tvConn.open)try{tvConn.send({role:'phone',name:me.name,key:me.key,ans:me.ans})}catch(e){}};
 function myScore(tv){
  const names=Array.isArray(tv?.players)?tv.players:[],sc=Array.isArray(tv?.scores)?tv.scores.map(x=>Number(x)||0):[],i=names.indexOf(me.name);
  if(i<0||!sc.length)return '';
@@ -612,14 +638,14 @@ function phoneView(){
  const tv=tvState,names=Array.isArray(tv?.players)?tv.players.filter(x=>typeof x==='string'):[],q=tv&&tv.q&&typeof tv.q==='object'?tv.q:null;
  let saved='';try{saved=localStorage.getItem('rs-join')||''}catch(e){}
  let h;
- if(!tv)h=`<h2>Join the game</h2><p class="lead">Type the room code shown on the TV.</p><form id="joinF" class="row" style="margin-top:1rem"><input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" value="${esc(saved)}" placeholder="ABCD" style="flex:1;font-size:1.6rem;letter-spacing:.2em;text-transform:uppercase"><button class="btn">Join</button></form>${phoneErr?`<p style="color:#c8c8c8;margin-top:.8rem">${esc(phoneErr)}</p>`:''}${tvConn&&!tvState&&!phoneErr?'<p class="muted">Connecting…</p>':''}`;
+ if(!tv)h=`<h2>Join the game</h2><p class="lead">Type the room code shown on the TV.</p><form id="joinF" class="row" style="margin-top:1rem"><input id="code" maxlength="4" autocomplete="off" autocapitalize="characters" value="${esc(saved)}" placeholder="ABCD" style="flex:1;font-size:1.6rem;letter-spacing:.2em;text-transform:uppercase"><button class="btn">Join</button></form>${phoneErr?`<p style="color:#c8c8c8;margin-top:.8rem">${esc(phoneErr)}</p>`:''}${wantCode&&!phoneErr?`<p class="muted">Connecting to ${esc(wantCode)}…</p>`:''}`;
  else if(!me.name||!names.includes(me.name))h=`<h2>Who are you?</h2><div style="display:grid;gap:.8rem;margin-top:1rem">${names.map((n,i)=>`<button class="opt" data-pick="${i}"><span class="k">${esc(n.trim()[0]||'?').toUpperCase()}</span>${esc(n)}</button>`).join('')||'<p class="muted">Add players on the TV first.</p>'}</div>`;
  else if(!q&&tv.d&&typeof tv.d==='object')h=`<p class="muted">${esc(tv.d.mission)}</p>${tv.d.say?`<p style="margin:.4rem 0 0">${esc(tv.d.say)}</p>`:''}<div class="decide" style="margin-top:1rem"><div class="tag">Family decision</div><p class="dq" style="margin:0">${esc(tv.d.p)}</p><p class="muted" style="margin-top:.6rem">Talk it out. The TV saves the answer.</p></div>`;
  else if(!q||typeof q.key!=='string'||!Array.isArray(q.opts))h=`<h2>Hi ${esc(me.name)}!</h2><p class="lead">Look at the TV. Your answer buttons show up here during missions.</p>`;
  else{const mine=me.key===q.key?me.ans:null;
   h=`<p class="muted">${esc(q.mission)}</p>${q.say?`<p style="margin:.4rem 0 0">${esc(q.say)}</p>`:''}<p class="q" style="font-size:1.4rem">${esc(q.text)}</p><div style="display:grid;gap:.8rem">${q.opts.slice(0,4).map((o,i)=>{const cls=q.revealed?(i===q.a?'right':i===mine?'wrong':''):(i===mine?'right':'');return `<button class="opt ${cls}" data-ans="${i}" ${q.revealed?'disabled':''}><span class="k">${'ABCD'[i]}</span>${esc(o)}</button>`}).join('')}</div>
   ${q.revealed?(()=>{const r=Array.isArray(q.res)?q.res.find(x=>x&&x.n===me.name):null;const ok=r&&r.ok;return `<div class="reveal" style="margin-top:1rem"><h3>${!r||r.none?'You didn\'t answer this one':ok?`Correct! +${Number(r.pts)||0}${r.fast?' (fastest)':''}`:'Not quite'}</h3><p><b>Answer:</b> ${esc(q.opts[q.a]??'')}</p>${q.tip?`<p>${esc(q.tip)}</p>`:''}</div>`})():`<p class="lead" style="margin-top:1rem">${mine===null?'Tap your answer. Nobody sees it until the reveal.':'Locked in. You can change it until the reveal.'}</p>`}`}
- app.innerHTML=`<div class="wrap" style="max-width:640px"><b style="color:var(--org)">Ready Squad · phone${me.name?' · '+esc(me.name):''}</b>${tvState&&me.name?myScore(tvState):''}<div style="margin-top:1rem">${h}</div><p style="margin-top:2rem"><a href="#" style="color:var(--mute)">Back to the full game</a></p>${tvConn?`<p><button class="btn ghost" data-leave="1">Use a different code</button></p>`:''}</div>`;
+ app.innerHTML=`<div class="wrap" style="max-width:640px"><b style="color:var(--org)">Ready Squad · phone${me.name?' · '+esc(me.name):''}</b>${reconnecting?`<p style="margin:.6rem 0 0;color:var(--yel);font-weight:700">Reconnecting to the TV…</p>`:''}${tvState&&me.name?myScore(tvState):''}<div style="margin-top:1rem">${h}</div><p style="margin-top:2rem"><a href="#" style="color:var(--mute)">Back to the full game</a></p>${tvConn?`<p><button class="btn ghost" data-leave="1">Use a different code</button></p>`:''}</div>`;
 }
 document.addEventListener('submit',e=>{if(e.target.id!=='joinF')return;e.preventDefault();const c=$('code').value.trim().toUpperCase().replace(/[^A-Z]/g,'');if(c.length===4)joinRoom(c)});
 document.addEventListener('click',e=>{
@@ -629,9 +655,10 @@ document.addEventListener('click',e=>{
  if(an&&tvState&&tvState.q){me.key=tvState.q.key;me.ans=+an.dataset.ans}
  if(pk||an){sendMe();phoneView()}
 });
-document.addEventListener('click',e=>{if(!PHONE||!e.target.closest('[data-leave]'))return;try{tvConn&&tvConn.close()}catch(_){};tvConn=null;tvState=null;me={name:null,key:null,ans:null};phoneErr='';try{localStorage.removeItem('rs-join')}catch(_){};phoneView()},true);
-addEventListener('hashchange',()=>{const was=PHONE;PHONE=location.hash==='#phone';if(PHONE)phoneView();else{if(was&&peer){try{peer.destroy()}catch(e){};peer=null;tvConn=null;tvState=null;room=null}S&&render();if(!peer)hostRoom()}});
-addEventListener('load',()=>{if(!PHONE)hostRoom();else{const m=new URLSearchParams(location.search).get('code');if(m)joinRoom(m.toUpperCase())}});
+document.addEventListener('click',e=>{if(!PHONE||!e.target.closest('[data-leave]'))return;wantCode=null;clearTimeout(retryT);reconnecting=false;try{const o=tvConn;tvConn=null;o&&o.close()}catch(_){};tvState=null;try{localStorage.removeItem('rs-me')}catch(_){};me={name:null,key:null,ans:null};phoneErr='';try{localStorage.removeItem('rs-join')}catch(_){};phoneView()},true);
+addEventListener('hashchange',()=>{const was=PHONE;PHONE=location.hash==='#phone';if(PHONE){phoneView();if(!wantCode)autoJoin()}else{wantCode=null;clearTimeout(retryT);if(was&&peer){try{peer.destroy()}catch(e){};peer=null;tvConn=null;tvState=null;room=null}S&&render();if(!peer)hostRoom()}});
+function autoJoin(){let sv=null;try{sv=JSON.parse(localStorage.getItem('rs-me')||'null')}catch(e){}const m=new URLSearchParams(location.search).get('code');const c=(m||sv&&sv.code||'').toUpperCase();if(/^[A-Z]{4}$/.test(c)){if(sv&&sv.code===c&&sv.name)me.name=sv.name;joinRoom(c)}}
+addEventListener('load',()=>{if(!PHONE)hostRoom();else autoJoin()});
 
 
 function start(){
